@@ -19,19 +19,21 @@ resultado, y arma el informe para enviarlo por correo o WhatsApp.
 5. Desde esta carpeta: `firebase deploy --only hosting`
 6. La página queda en `https://<ID-del-proyecto>.web.app`.
 
-## Despliegue automático desde GitHub (opcional)
+## Despliegue automático desde GitHub
 
-Con el repositorio ya subido a GitHub, desde esta carpeta:
+El workflow `.github/workflows/firebase-hosting.yml` publica la página en Firebase
+cada vez que hay un push a `main` (también se puede lanzar a mano desde la pestaña Actions).
+Necesita dos datos en GitHub (Settings → Secrets and variables → Actions):
 
-`firebase init hosting:github`
+1. **Variable** `FIREBASE_PROJECT_ID` (pestaña *Variables*): el ID del proyecto de Firebase.
+2. **Secreto** `FIREBASE_SERVICE_ACCOUNT` (pestaña *Secrets*): el JSON completo de una cuenta de servicio.
+   Para obtenerlo: Firebase Console → ⚙️ Configuración del proyecto → Cuentas de servicio →
+   "Generar nueva clave privada". Pegar el contenido del archivo descargado.
 
-Responder: repositorio `usuario/checklist-ulog`, sin script de build (No),
-desplegar en el canal live al hacer merge/push a `main` (Sí, rama `main`).
-El comando crea la cuenta de servicio, guarda el secreto en GitHub y agrega los
-archivos de workflow en `.github/workflows/`. Hacer commit y push de esos archivos.
-Desde ahí, cada cambio a `public/index.html` en `main` se publica solo.
+Mientras falten, el workflow termina con un aviso y no publica nada.
+Después de agregarlos: pestaña Actions → "Publicar en Firebase Hosting" → Run workflow.
 
 ## Actualizar el formulario
 
 Reemplazar `public/index.html` (y `public/vendor/` si cambia) por la nueva versión y hacer commit/push
-(o `firebase deploy --only hosting` si no se usa la integración con GitHub).
+(se publica solo; o `firebase deploy --only hosting` desde un computador).
