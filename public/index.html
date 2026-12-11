@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Herramientas de terreno</title>
 <meta name="description" content="Elige la herramienta de trabajo que quieres usar.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Same look as the checklist: blue band, white cards, Outfit + Inter. */
 :root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--band:light-dark(#008AD8,#0B4F7A)}
@@ -54,6 +55,7 @@ a.tool:active{transform:scale(.98)}
 footer{padding:18px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="/assets/ui.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
