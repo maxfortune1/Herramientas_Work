@@ -10,6 +10,7 @@
 /* Same look as the other tools: blue band, white cards, Outfit + Inter. */
 :root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--ok:#00B37A;--band:light-dark(#008AD8,#0B4F7A)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
 h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
@@ -154,21 +155,15 @@ dialog textarea{min-height:200px;font-size:14px}
 <p class="empty" id="recEmpty">Aún no hay registros. Agrega el de este turno o importa tu último reporte.</p>
 <div class="tot"><div><small>Total bateas recibidas</small><b id="recTN">0</b></div><div><small>Total tonelaje recibido</small><b id="recTW">0,00</b></div></div>
 <div class="links">
- <button class="link" type="button" id="impBtn">Importar reporte anterior</button>
- <button class="link" type="button" id="newLot">Empezar nuevo lote</button>
+ <button class="link" type="button" data-imp>Importar reporte anterior</button>
+ <button class="link" type="button" data-new="rec">Empezar nuevo lote</button>
 </div>
 </section>
 
 <section class="card" aria-labelledby="t2">
 <span class="kick">Sección 2</span>
 <h2 id="t2">Despacho Rotainers FULL CAÍ-Tpm</h2>
-<div class="f" style="margin-top:10px">Estado
- <div class="seg" role="radiogroup" aria-label="Estado del despacho">
-  <label><input type="radio" name="desp" value="0"><span>Inactivo</span></label>
-  <label><input type="radio" name="desp" value="1"><span>Activo</span></label>
- </div>
-</div>
-<div id="despBox" hidden>
+<p class="lead">El registro del lote se guarda en este equipo. Si no hay despachos, el reporte lo indica como inactivo.</p>
 <form class="add" id="despForm" novalidate>
  <h3 id="despTitle">Despacho de este turno</h3>
  <div class="g2">
@@ -185,7 +180,11 @@ dialog textarea{min-height:200px;font-size:14px}
  <p class="err" id="despErr"></p>
 </form>
 <ul class="list" id="despList"></ul>
+<p class="empty" id="despEmpty">Aún no hay despachos. Agrega el de este turno o importa tu último reporte.</p>
 <div class="tot"><div><small>Total rotainers despachados</small><b id="despTN">0</b></div><div><small>Total tonelaje despachado</small><b id="despTW">0,00</b></div></div>
+<div class="links">
+ <button class="link" type="button" data-imp>Importar reporte anterior</button>
+ <button class="link" type="button" data-new="desp">Empezar nuevo lote</button>
 </div>
 </section>
 
@@ -218,7 +217,7 @@ dialog textarea{min-height:200px;font-size:14px}
 <dialog id="impDlg" aria-labelledby="impT">
 <form method="dialog" id="impForm">
  <h2 id="impT">Importar reporte anterior</h2>
- <p>Pega el último Reporte Express. Se leen las líneas tipo “08.11 TA: 20 - 534,81 wmt”, el cliente y el lote. Reemplaza el registro actual.</p>
+ <p>Pega el último Reporte Express. Se leen las líneas tipo “08.11 TA: 20 - 534,81 wmt” de recepción y de despacho, el cliente y el lote. Reemplaza los registros actuales.</p>
  <textarea id="impTxt" aria-label="Texto del reporte"></textarea>
  <p class="err" id="impErr"></p>
  <div class="row"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" type="button" id="impGo">Importar</button></div>
@@ -228,7 +227,7 @@ dialog textarea{min-height:200px;font-size:14px}
 <dialog id="newDlg" aria-labelledby="newT">
 <form method="dialog">
  <h2 id="newT">¿Empezar un lote nuevo?</h2>
- <p>Se borran todos los registros de recepción y despacho de este equipo. Antes puedes copiar el reporte actual.</p>
+ <p id="newP">Se borran los registros de esta sección en este equipo. Antes puedes copiar el reporte actual.</p>
  <div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="ok" id="newYes">Borrar y empezar</button></div>
 </form>
 </dialog>
@@ -250,7 +249,7 @@ function nowDefaults(){const d=new Date(),t=turnoAt(d),day=new Date(d);if(t==="C
 
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-st=Object.assign({cliente:"BHP",lote:"",rec:[],despOn:false,desp:[],extra:"",noInc:true,inc:"",autoOn:true},st||{});
+st=Object.assign({cliente:"BHP",lote:"",rec:[],desp:[],extra:"",noInc:true,inc:"",autoOn:true},st||{});
 // Date, shift and day/night always start from the current clock; the lot data is what persists.
 Object.assign(st,nowDefaults());
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -276,7 +275,7 @@ function renderList(k,flash){
    <button class="ib" type="button" data-x="${i}" aria-label="Borrar ${ddmm(r.d)} ${r.t}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   ul.appendChild(li);
  });
- if(k==="rec")$("recEmpty").hidden=rows.length>0;
+ $(k+"Empty").hidden=rows.length>0;
  const t=totals(rows);$(c.tn).textContent=t.n;$(c.tw).textContent=fmtW(t.w);
  if(flash!=null)ul.children[flash]?.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
@@ -324,11 +323,10 @@ function buildText(){
  if(!st.rec.length)out.push("- Sin recepción registrada.");
  const tr=totals(st.rec);
  out.push("",`Total Bateas Recibidas: ${tr.n}`,"",`Total Tonelaje Recibido: ${fmtW(tr.w)} wmt`,"","---------------------------------","");
- if(!st.despOn){out.push("2.- Despacho Rotainers FULL CAÍ-Tpm (inactivo)")}
+ if(!st.desp.length){out.push("2.- Despacho Rotainers FULL CAÍ-Tpm (inactivo)")}
  else{
   out.push("2.- Despacho Rotainers FULL CAÍ-Tpm:","");
   st.desp.forEach(r=>out.push(`- ${ddmm(r.d)} ${r.t}: ${pad(r.n)} - ${fmtW(r.w)} wmt`));
-  if(!st.desp.length)out.push("- Sin despacho registrado.");
   const td=totals(st.desp);
   out.push("",`Total Rotainers Despachados: ${td.n}`,"",`Total Tonelaje Despachado: ${fmtW(td.w)} wmt`);
  }
@@ -346,7 +344,7 @@ function autoLine(){
  const r=st.rec.find(isToday);if(!r)return"";
  const d=st.desp.find(isToday);
  let s=`Recepción de ${pad(r.n)} bateas en turno ${st.jornada}`;
- if(st.despOn&&d)s+=` y despacho de ${pad(d.n)} rotainers`;
+ if(d)s+=` y despacho de ${pad(d.n)} rotainers`;
  return s+".";
 }
 
@@ -354,7 +352,6 @@ function render(){
  const al=autoLine(),box=$("autoLine");
  box.innerHTML=al?`<input type="checkbox" id="autoOn" ${st.autoOn?"checked":""} style="width:22px;height:22px;accent-color:var(--blue)"> <span>${al}</span>`:"";
  if(!al&&st.rec.length)box.innerHTML=`<span class="hint">Cuando registres la recepción de este turno (${ddmm(st.fecha)} ${tag()}) aparecerá aquí la línea automática.</span>`;
- $("despBox").hidden=!st.despOn;
  $("incBox").hidden=st.noInc;
  const txt=buildText();$("out").textContent=txt;
  $("wa").href="https://wa.me/?text="+encodeURIComponent(txt);
@@ -365,7 +362,7 @@ function render(){
 $("cliente").value=st.cliente;$("lote").value=st.lote;$("fecha").value=st.fecha;
 $("extra").value=st.extra;$("inc").value=st.inc;$("noInc").checked=st.noInc;
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name=${n}][value="${v}"]`);if(r)r.checked=true};
-setRadio("turno",st.turno);setRadio("jornada",st.jornada);setRadio("desp",st.despOn?"1":"0");
+setRadio("turno",st.turno);setRadio("jornada",st.jornada);
 for(const id of ["cliente","lote","extra","inc"])$(id).addEventListener("input",()=>{st[id]=$(id).value;save();render()});
 $("fecha").addEventListener("change",()=>{if($("fecha").value)st.fecha=$("fecha").value;resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render()});
 $("noInc").addEventListener("change",()=>{st.noInc=$("noInc").checked;save();render()});
@@ -373,7 +370,6 @@ document.addEventListener("change",e=>{
  const t=e.target;
  if(t.name==="turno"){st.turno=t.value;resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render()}
  else if(t.name==="jornada"){st.jornada=t.value;render()}
- else if(t.name==="desp"){st.despOn=t.value==="1";save();render()}
  else if(t.id==="autoOn"){st.autoOn=t.checked;save();render()}
 });
 
@@ -385,7 +381,7 @@ $("copy").addEventListener("click",async()=>{
 });
 
 /* ---------- Import a previous report ---------- */
-$("impBtn").addEventListener("click",()=>{$("impErr").textContent="";$("impTxt").value="";$("impDlg").showModal()});
+document.querySelectorAll("[data-imp]").forEach(b=>b.addEventListener("click",()=>{$("impErr").textContent="";$("impTxt").value="";$("impDlg").showModal()}));
 $("impGo").addEventListener("click",()=>{
  const txt=$("impTxt").value;
  const ref=new Date(st.fecha+"T12:00:00"),refY=ref.getFullYear(),refM=ref.getMonth()+1;
@@ -404,18 +400,17 @@ $("impGo").addEventListener("click",()=>{
  const h=lines.find(l=>/Reporte Express/i.test(l));
  if(h){const p=h.split(/\s[–-]\s/).map(s=>s.trim());if(p[1])st.cliente=p[1];const lm=h.match(/Turno\s+[ABC]\s+(.+)$/i);if(lm)st.lote=lm[1].trim()}
  st.rec=sortRows(rec);st.desp=sortRows(desp);
- st.despOn=desp.length>0||!/inactivo/i.test(lines.find(l=>/^\s*2\s*\.-/.test(l))||"inactivo");
- save();$("cliente").value=st.cliente;$("lote").value=st.lote;setRadio("desp",st.despOn?"1":"0");
+ save();$("cliente").value=st.cliente;$("lote").value=st.lote;
  renderList("rec");renderList("desp");render();$("impDlg").close();
  $("msg").textContent="";
 });
 
-$("newLot").addEventListener("click",()=>$("newDlg").showModal());
+let newK="rec";
+document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",()=>{newK=b.dataset.new;$("newP").textContent=`Se borran todos los registros de ${newK==="rec"?"recepción":"despacho"} de este equipo. Antes puedes copiar el reporte actual.`;$("newDlg").showModal()}));
 $("newDlg").addEventListener("close",()=>{
  if($("newDlg").returnValue!=="ok")return;
- st.rec=[];st.desp=[];st.lote="";st.extra="";st.inc="";st.noInc=true;st.autoOn=true;save();
- $("lote").value="";$("extra").value="";$("inc").value="";$("noInc").checked=true;
- resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render();
+ st[newK]=[];st.autoOn=true;save();
+ resetForm(newK);renderList(newK);render();
 });
 
 resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render();
