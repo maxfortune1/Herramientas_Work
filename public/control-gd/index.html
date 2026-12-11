@@ -63,6 +63,7 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(i
 .seg span:active{transform:scale(.95)}
 .seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.tsbox{display:flex;align-items:center;min-height:48px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:16px;font-weight:600;color:var(--ink)}.tsbox.empty{color:var(--mut);font-weight:500;font-size:14px}
 .err{margin:12px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
 .shake{animation:shake .4s ease}
 
@@ -132,10 +133,11 @@ dialog .row{margin-top:16px}
 
 <section class="card step" data-k="datos" aria-labelledby="t0">
 <span class="kick">Paso 1 de 5</span>
-<h2 id="t0">Datos del control</h2>
-<p class="lead">Completa tus datos antes de tomar las fotos.</p>
-<label class="f">Nombre<input type="text" id="nombre" autocomplete="name" enterkeyhint="next"></label>
-<label class="f">Transporte<input type="text" id="transporte" autocomplete="off" enterkeyhint="done" placeholder="Empresa de transporte"></label>
+<h2 id="t0">Datos de la inspección</h2>
+<p class="lead">Completa los datos antes de tomar las fotos.</p>
+<div class="f">Fecha y hora de la inspección<output class="tsbox" id="tsOut"></output></div>
+<label class="f">Realizó la inspección<input type="text" id="nombre" autocomplete="name" enterkeyhint="next" placeholder="Tu nombre"></label>
+<label class="f">Transporte<input type="text" id="transporte" autocomplete="off" enterkeyhint="next" placeholder="Empresa de transporte"></label>
 <div class="f">Jornada<div class="seg" role="radiogroup" aria-label="Jornada"><label><input type="radio" name="jornada" value="Día"><span>Día</span></label><label><input type="radio" name="jornada" value="Noche"><span>Noche</span></label></div></div>
 <div class="f">Turno<div class="seg" role="radiogroup" aria-label="Turno"><label><input type="radio" name="turno" value="A"><span>A</span></label><label><input type="radio" name="turno" value="B"><span>B</span></label><label><input type="radio" name="turno" value="C"><span>C</span></label></div></div>
 <p class="err" id="e0" role="alert"></p>
@@ -203,15 +205,18 @@ $("photoSteps").innerHTML=P.map((p,i)=>`<section class="card step" data-k="${p.k
 const steps=[...document.querySelectorAll(".step")];
 $("dots").innerHTML=NAMES.map((n,i)=>`<li><button type="button" data-go="${i}" aria-label="Paso ${i+1}: ${n}">${i+1}</button>${n}</li>`).join("");
 
-let st={ts:"",nombre:"",transporte:"",jornada:"",turno:"",ph:{},step:0};
+const BLANK=()=>({ts:"",nombre:"",transporte:"",jornada:"",turno:"",ph:{},step:0});
+const TXT=["nombre","transporte"],RAD=["jornada","turno"];
+let st=BLANK();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));return true}catch(e){return false}}
-try{const raw=localStorage.getItem(KEY);if(raw)st={...st,...JSON.parse(raw)}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw)st={...BLANK(),...JSON.parse(raw)}}catch(e){}
 
 function fill(){
- $("nombre").value=st.nombre||"";$("transporte").value=st.transporte||"";
- ["jornada","turno"].forEach(n=>{document.querySelectorAll(`input[name=${n}]`).forEach(r=>r.checked=r.value===st[n])});
+ TXT.forEach(n=>$(n).value=st[n]||"");showTs();
+ RAD.forEach(n=>{document.querySelectorAll(`input[name=${n}]`).forEach(r=>r.checked=r.value===st[n])});
  P.forEach(p=>showPhoto(p.k));
 }
+function showTs(){const o=$("tsOut");o.textContent=st.ts?st.ts+" h":"Se registra al pasar al siguiente paso";o.classList.toggle("empty",!st.ts)}
 function showPhoto(k){
  const ph=st.ph[k];$(`box-${k}`).classList.toggle("has",!!ph);
  if(ph){$(`img-${k}`).src=ph.d;$(`ts-${k}`).textContent=ph.t}
@@ -239,20 +244,20 @@ function tryNext(){
  const i=st.step,m=valid(i);
  if(i>=4)return;
  if(m){const e=$("e"+i);e.textContent=m;const c=steps[i];c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");return}
- if(!st.ts){st.ts=stamp(new Date())}
+ if(!st.ts){st.ts=stamp(new Date());showTs()}
  go(i+1,1);
 }
 $("next").addEventListener("click",tryNext);
 $("prev").addEventListener("click",()=>{if(st.step>0)go(st.step-1,-1)});
 $("dots").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const j=+b.dataset.go;if(j<=reached()||j<st.step||(j===4&&reached()===4))go(j,j<st.step?-1:1)});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text]")){e.preventDefault();if(e.target.id==="nombre")$("transporte").focus();else e.target.blur()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text]")){e.preventDefault();const nx={nombre:"transporte"}[e.target.id];if(nx)$(nx).focus();else e.target.blur()}});
 
 document.addEventListener("input",e=>{
- if(e.target.id==="nombre"||e.target.id==="transporte"){st[e.target.id]=e.target.value;save()}
+ if(TXT.includes(e.target.id)){st[e.target.id]=e.target.value;save()}
 });
 document.addEventListener("change",e=>{
  const t=e.target;
- if(t.name==="jornada"||t.name==="turno"){st[t.name]=t.value;save();$("e0").textContent=""}
+ if(RAD.includes(t.name)){st[t.name]=t.value;save();$("e0").textContent=""}
  if(t.type==="file"&&t.files&&t.files[0])takePhoto(t.dataset.k,t.files[0],t);
 });
 document.addEventListener("click",e=>{
@@ -279,7 +284,7 @@ async function takePhoto(k,file,input){
  try{
   const r=await shrink(file);
   st.ph[k]={...r,t:stamp(new Date())+" h"};
-  if(!st.ts)st.ts=stamp(new Date());
+  if(!st.ts){st.ts=stamp(new Date());showTs()}
   showPhoto(k);$("e"+i).textContent="";
   if(!save())$("e"+i).textContent="La foto quedó en pantalla, pero el teléfono no tiene espacio para guardarla si se cierra la página.";
  }catch(err){$("e"+i).textContent="No se pudo leer la foto. Intenta tomarla de nuevo."}
@@ -290,8 +295,9 @@ function openView(k){const ph=st.ph[k];if(!ph)return;$("view").dataset.k=k;$("vi
 $("vClose").addEventListener("click",()=>$("view").close());
 $("vRetake").addEventListener("click",()=>{const k=$("view").dataset.k;$("view").close();$(`cam-${k}`).click()});
 
+const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno]];
 function summary(){
- $("sumDl").innerHTML=[["Fecha y hora",st.ts?st.ts+" h":"-"],["Nombre",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||"-")}</dd>`).join("");
+ $("sumDl").innerHTML=rowsData(st.ts?st.ts+" h":"-").map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||"-")}</dd>`).join("");
  $("thumbs").innerHTML=P.map(p=>`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k]?st.ph[p.k].d:""}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`).join("");
  $("msg").textContent="";
  if(!st.celebrated){st.celebrated=true;save();confetti()}
@@ -302,7 +308,7 @@ function buildPdf(){
  const W=210,H=297,M=14,BLUE=[0,138,216],DEEP=[0,107,168],INK=[46,52,56],MUT=[91,103,112],BT=[227,242,252],LN=[221,228,234];
  const head=(sub)=>{d.setFillColor(...BLUE);d.rect(0,0,W,24,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(15);d.text("Control GD, Checklist y Flexible",M,12);d.setFont("helvetica","normal");d.setFontSize(9);d.text(sub,M,18.5)};
  head(`${st.transporte} · ${st.ts||""}`);
- const rows=[["Fecha y hora",st.ts||"-"],["Nombre",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno],["Generado",stamp(new Date())]];
+ const rows=[...rowsData(st.ts||"-"),["Generado",stamp(new Date())]];
  let y=32;d.setFontSize(10);
  rows.forEach(([a,b],i)=>{const x2=M+40;
   if(i%2===0){d.setFillColor(...BT);d.rect(M,y-5,W-2*M,8,"F")}
@@ -330,7 +336,7 @@ function makePdf(){
 }
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const subject=()=>`Control GD, Checklist y Flexible – ${st.transporte} – ${st.ts}`;
-const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nNombre: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
+const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
 // Browsers can only attach a file through the phone's share menu; there is no link that opens WhatsApp or mail with an attachment.
 // So both buttons open that menu with the PDF; where it is not available, they download the PDF and open WhatsApp or mail with the text.
 async function sendVia(app){
@@ -352,7 +358,7 @@ $("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
 $("dNo").addEventListener("click",()=>$("dlg").close());
 $("dYes").addEventListener("click",()=>{
  try{localStorage.removeItem(KEY)}catch(e){}
- st={ts:"",nombre:"",transporte:"",jornada:"",turno:"",ph:{},step:0};
+ st=BLANK();
  fill();$("dlg").close();go(0,-1);
 });
 

@@ -112,11 +112,32 @@ dialog[open]{animation:dlgIn .25s cubic-bezier(.2,.8,.2,1)}
 .prog .pct{font-family:Outfit,Arial,sans-serif;font-size:20px;font-weight:700;color:var(--blueT);white-space:nowrap}
 </style>
 <header class="top"><div class="wrap">
-<div><a class="back" href="/">← Herramientas</a><h1>Checklist de procedimiento INTERSEA</h1><p>Centro de Acopio Integral · Inter Sea SpA</p><span class="code">CHECK-CAI-001</span></div>
+<div><a class="back" href="/">← Herramientas</a><h1>Checklist de procedimiento INTERSEA</h1><p id="hSub">Centro de Acopio Integral · Inter Sea SpA</p><span class="code" id="hCode" hidden></span></div>
 </div></header>
 <div class="prog" aria-live="polite"><div class="wrap"><div class="bar"><i id="barI"></i></div><b id="progT">0 de 0 ítems</b><span class="pct" id="pctT">–</span></div></div>
 
 <main class="wrap">
+<style>
+body.picking main>section:not(#pick),body.picking #secs,body.picking .prog{display:none}
+body:not(.picking) #pick{display:none}
+#pick h2{font-size:22px;margin-bottom:4px}
+.procs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.procs button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);text-align:left;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s,background .2s}
+.procs button b{font-family:Outfit,Arial,sans-serif;font-size:19px;color:var(--ink)}
+.procs button span{font-size:13px;font-weight:700;color:var(--blueT);letter-spacing:.02em}
+.procs button small{font-size:13px;color:var(--mut)}
+.procs button:active{transform:scale(.97)}
+@media(hover:hover){.procs button:hover{border-color:var(--blue);background:var(--blueBg);box-shadow:0 10px 24px -16px var(--blue);transform:translateY(-2px)}}
+@media(max-width:600px){.procs{grid-template-columns:minmax(0,1fr)}.procs button{min-height:76px}}
+.procbox{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 8px 8px 14px;border:1px solid var(--blue);border-radius:12px;background:var(--blueBg);color:var(--blueT)}
+.procbox b{flex:1;font-size:16px}
+.procbox .btn{min-height:40px;padding:0 14px;font-size:14px}
+</style>
+<section class="card" id="pick" aria-labelledby="hP">
+<h2 id="hP">¿Qué procedimiento vas a realizar?</h2>
+<p class="note" style="margin-top:0">Elige uno para cargar su checklist.</p>
+<div class="procs" id="procs"></div>
+</section>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -147,7 +168,7 @@ textarea{min-height:80px;resize:vertical}
 <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Fecha y hora de la inspección<output id="ts" class="tsbox" aria-live="polite">Se registra al marcar el primer ítem</output></div>
 <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Turno<div class="seg" role="radiogroup" aria-label="Turno"><label><input type="radio" name="turno" value="Día"><span>Día</span></label><label><input type="radio" name="turno" value="Noche"><span>Noche</span></label></div></div>
 <div class="f full" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Sector<div class="seg" role="radiogroup" aria-label="Sector"><label><input type="radio" name="sector" value="CAI 1"><span>CAI 1</span></label><label><input type="radio" name="sector" value="CAI 2"><span>CAI 2</span></label><label><input type="radio" name="sector" value="CAI 3"><span>CAI 3</span></label></div></div>
-<label class="f full">Procedimiento<select id="proc"><option value="">Seleccionar…</option><option>PTO-CAI-001 Recepción</option><option>PTO-CAI-002 Despacho</option><option>PTO-CAI-003 Mezcla</option><option>PTO-CAI-010 Harneo</option></select></label>
+<div class="f full" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Procedimiento<div class="procbox"><b id="procName"></b><button class="btn" id="chg" type="button">Cambiar</button></div><input type="hidden" id="proc"></div>
 <label class="f">Cliente<input type="text" id="cliente" autocomplete="off"></label>
 <label class="f">Realizó la inspección<input type="text" id="inspector" autocomplete="name"></label>
 <label class="f full">Supervisor responsable<input type="text" id="supervisor" autocomplete="off"></label>
@@ -226,25 +247,57 @@ dialog .row{display:flex;gap:10px;margin-top:16px}dialog .row .btn{flex:1}
 
 <script>
 {
-const S=[
- {t:"Controles previos a la faena",k:"sn",items:["Charla de seguridad de 5 minutos realizada","ART revisado y firmado por el Supervisor","Check list de maquinaria completado","Autorización del Supervisor registrada","Procedimiento difundido al personal (DS N°44, derecho a saber)","Planificación comunicada (galpón, lotes, cantidades)"]},
- {t:"Área de trabajo",k:"sn",items:["Área segregada con conos y cadenas","Letreros de advertencia y control de acceso","Área libre, despejada y ordenada","Visibilidad e iluminación adecuadas","Camino humectado (control de polvo)","Extintores disponibles y vigentes"]},
- {t:"Equipos y maquinaria",k:"eq",items:["Cargador frontal","Reach stacker","Grúa horquilla","Harnero","Romana","Bocina y alarma de retroceso"],qty:["Equipos operando en el área"]},
- {t:"Elementos de protección personal",k:"sn",items:["Casco de seguridad con barbiquejo","Lentes de seguridad claros u oscuros","Zapatos de seguridad","Guantes de cabritilla o nitrilo","Chaleco geólogo","Buzo de papel","Respirador de medio rostro con filtros","Mascarilla desechable","Bloqueador solar"],qty:["Trabajadores en la faena","Trabajadores sin EPP completo"]},
- {t:"Conductas operacionales",k:"sn",items:["Nómina de camiones verificada en portería","Camiones guiados por el movilizador","Personal fuera del radio de acción del cargador","Bocina al entrar y salir del galpón","Sin maniobras en paralelo (reach stacker / cargador)","Velocidad máxima respetada","Motor apagado con camión estacionado","Pesaje en romana con ticket y guía"]},
- {t:"Medio ambiente y orden",k:"sn",items:["Sin derrames de combustible","Residuos en contenedores según clasificación","Residuos peligrosos en bodega RESPEL","Carga rechazada en maxibags, en área designada","Área limpia al término de la faena"]}
+// One checklist per procedure, taken from each procedure document (sections 6 to 10).
+const PREV={t:"Controles previos a la faena",s:"Controles previos",k:"sn",items:["Charla de seguridad de 5 minutos realizada","ART revisado y firmado por el Supervisor","Check list de maquinaria completado","Autorización del Supervisor registrada","Procedimiento difundido al personal (DS N°44, derecho a saber)","Planificación comunicada (galpón, lotes, cantidades)"]};
+const AREA={t:"Área de trabajo",s:"Área de trabajo",k:"sn",items:["Área segregada con conos y cadenas","Letreros de advertencia y control de acceso","Área libre, despejada y ordenada","Visibilidad e iluminación adecuadas","Camino humectado (control de polvo)","Extintores disponibles y vigentes"]};
+const EPP_STD=["Casco de seguridad con barbiquejo","Lentes de seguridad claros u oscuros","Zapatos de seguridad","Guantes de cabritilla o nitrilo","Chaleco geólogo","Buzo de papel","Respirador de medio rostro con filtros","Mascarilla desechable","Bloqueador solar"];
+const EPP=items=>({t:"Elementos de protección personal",s:"EPP",k:"sn",items,qty:["Trabajadores en la faena","Trabajadores sin EPP completo"]});
+const EQ=items=>({t:"Equipos y maquinaria",s:"Equipos",k:"eq",items,qty:["Equipos operando en el área"]});
+const OPS=(t,items)=>({t,s:"Operación",k:"sn",items});
+const MA=extra=>({t:"Medio ambiente y orden",s:"Medio ambiente",k:"sn",items:["Sin derrames de combustible",...extra,"Residuos en contenedores según clasificación","Residuos peligrosos en bodega RESPEL","Área limpia y ordenada al término de la faena"]});
+const PROCS=[
+ {code:"PTO-CAI-001",short:"Recepción",name:"Recepción de concentrados minerales",desc:"Camión batea o rotainer",sections:[PREV,AREA,
+  EQ(["Cargador frontal","Reach stacker (descarga de rotainer)","Romana","Bocina y alarma de retroceso"]),EPP(EPP_STD),
+  OPS("Recepción de la carga",["Nómina de equipos del cliente verificada por seguridad","Pesaje inicial en romana cotejado con la guía del transportista","Camión guiado por el movilizador hasta la zona de descarga","Sellos retirados por el surveyor (camión batea)","Carpa retirada por el conductor con EPP adecuado","Entorno verificado antes de accionar la batea o voltear el rotainer","Sin maniobras en paralelo (reach stacker / cargador frontal)","Personal fuera del radio de acción de los equipos","Motor apagado con el camión estacionado","Restos de material limpiados de la estructura del camión","Pesaje final con ticket y documentación","Velocidad máxima respetada","Planilla de la jornada enviada al cliente"]),
+  MA([])]},
+ {code:"PTO-CAI-002",short:"Despacho",name:"Despacho de concentrados minerales en rotainer",desc:"Carga de rotainer con cargador frontal",sections:[PREV,AREA,
+  EQ(["Cargador frontal","Grúa horquilla","Romana","Bocina y alarma de retroceso"]),EPP(EPP_STD),
+  OPS("Despacho en rotainer",["Galpón de despacho ratificado por el Supervisor","Nómina confirmada por el cliente entregada a vigilancia","Tara registrada en romana","Camión guiado por el movilizador dentro del galpón","Tapa del rotainer retirada con grúa horquilla","Cantidad de material calculada según la tara","Sin maniobras en paralelo (grúa horquilla / cargador frontal)","Personal fuera del radio de acción del cargador","Tapa del rotainer repuesta antes de salir del galpón","Pesaje final con ticket y guía de despacho","Sellos puestos por el surveyor en la pasarela","Motor apagado con el camión estacionado","Velocidad máxima respetada"]),
+  MA([])]},
+ {code:"PTO-CAI-003",short:"Mezcla",name:"Mezcla de concentrados minerales (homogenizar)",desc:"Homogenizar lotes con cargador frontal",sections:[PREV,AREA,
+  EQ(["Cargador frontal","Bocina y alarma de retroceso"]),EPP(EPP_STD),
+  OPS("Mezcla (homogenizar)",["Lotes a intervenir identificados según solicitud del cliente","Instrucción ratificada por el Supervisor","Lote y proporción de mezcla indicados al operador del cargador","Material mezclado acopiado en el nuevo lote programado","Personal fuera del radio de acción del cargador","Velocidad máxima respetada","Resultados informados al cliente para coordinar el muestreo"]),
+  MA(["Contaminantes en el concentrado reportados al Supervisor"])]},
+ {code:"PTO-CAI-010",short:"Harneo",name:"Harneo de concentrados minerales",desc:"Harnero y cargador frontal",sections:[PREV,AREA,
+  EQ(["Cargador frontal","Harnero","Bocina y alarma de retroceso"]),EPP(EPP_STD),
+  OPS("Harneo",["Lote y medida de harneo ratificados por el Supervisor (2\", 1\", ½\", ¼\", ⅛\")","Harnero ubicado a 2 o 3 metros del lote","Producto fino depositado en el lugar asignado para el nuevo acopio","Material que no pasa repasado con la pala y harneado de nuevo","Carga rechazada acopiada en maxibags, en el área designada","Personal fuera del radio de acción del cargador","Velocidad máxima respetada","Harnero retirado y sector limpio de producto rechazado al terminar"]),
+  MA(["Contaminantes en el concentrado reportados al Supervisor"])]},
+ {code:"PTO-CAI-015",short:"Ceniza de soda",name:"Ceniza de soda: recepción, ensacado, acopio y despacho",desc:"Maxisacos, pallets, encarpado y despacho",sections:[PREV,AREA,
+  EQ(["Cargador frontal","Grúa horquilla","Reach stacker","Excavadora","Cinta transportadora","Estación de ensacado (buzón)","Romana","Transpaleta con báscula"]),
+  EPP(["Casco de seguridad con barbiquejo","Calzado de seguridad","Chaleco geólogo o de alta visibilidad","Respirador de rostro completo con filtros P100","Antiparras herméticas (goggles)","Guantes de cabritilla o nitrilo","Buzo tipo Tyvek","Bloqueador solar FPS 50+","Arnés y cabo de vida (trabajo sobre 1,80 m)"]),
+  OPS("Ceniza de soda",["Hoja de Datos de Seguridad (HDS) disponible en terreno","Nómina y documentación verificadas en portería","Velocidad máxima de 10 km/h en patio y galpón","Supresión de polvo activa en ensacado y desencarpe","Paleta corta flujo del buzón de ensacado operativa","Maxisacos llenados al peso objetivo (1.000 a 1.200 kg) y sellados","Pallets inspeccionados (sin tablas rotas ni clavos expuestos)","Pallets trasladados a no más de 30 cm del suelo","Pilas de máximo 2 niveles sobre suelo firme y nivelado","Encarpado sin subir a los maxisacos sin plataforma ni anticaídas","Carpa asegurada con fajas rachet, sin solapas sueltas","Rampla del camión limpia, seca y sin objetos punzantes","Conductor fuera de la rampla y del radio de la grúa durante el carguío","Carga centrada, distribuida y trincada antes de salir","Nadie bajo cargas suspendidas","Pesaje final en romana con ticket"]),
+  MA(["Derrames de ceniza recogidos en seco (sin aplicar agua)","Maxisacos rotos dispuestos como residuo industrial o peligroso"])]},
+ {code:"PGC-8618",short:"Secado",name:"Secado de concentrado de cobre",desc:"Turbo calefactores y cargador frontal",sections:[PREV,AREA,
+  EQ(["Turbo calefactores","Ventilador","Extensión eléctrica","Cargador frontal","Harnero"]),
+  EPP(EPP_STD.map(x=>x==="Zapatos de seguridad"?"Zapatos de seguridad dieléctricos":x)),
+  OPS("Secado de concentrado",["Lote a secar identificado y ratificado por el Supervisor","Portones del galpón abiertos para ventilación (09:00 a 19:00)","Turbo calefactores ubicados a 2 metros del lote","Extensión eléctrica conectada de forma segura antes del encendido","Equipos alejados de fuentes de ignición, con extintor disponible","Turbo calefactores movidos cada 2 horas, apagados antes de moverlos","Carga con exceso de humedad removida con el cargador frontal","Humedad confirmada por la empresa especialista (muestreo)","Personal fuera del radio de acción del cargador","Portones cerrados a las 19:00"]),
+  MA([])]}
 ];
+PROCS.forEach(p=>p.label=`${p.code} ${p.short}`);
+let S=[],P=null;
 const OPT={sn:["Sí","No","N/A"],eq:["Bueno","Regular","Malo","N/A"]};
 const KEY="ulog-check-cai-001-v1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+function renderSecs(){
 $("secs").innerHTML=S.map((s,i)=>`<section class="card sec" aria-labelledby="h${i}">
 <h2 id="h${i}"><span class="n">${i+1}</span>${esc(s.t)}<span class="cnt" id="c${i}"></span></h2>
 ${s.items.map((it,j)=>`<div class="it" id="it-${i}-${j}"><p id="l-${i}-${j}">${esc(it)}</p><div class="seg" role="radiogroup" aria-labelledby="l-${i}-${j}">${OPT[s.k].map(o=>`<label><input type="radio" name="q-${i}-${j}" value="${o}"><span>${o}</span></label>`).join("")}</div></div>`).join("")}
 ${(s.qty||[]).map((q,j)=>`<label class="qty" for="n-${i}-${j}"><span>${esc(q)}</span><input type="number" inputmode="numeric" min="0" step="1" id="n-${i}-${j}"></label>`).join("")}
 <label class="f obs">Observaciones<textarea id="o-${i}" placeholder="Hallazgos, acciones tomadas, responsables…"></textarea></label>
 </section>`).join("");
+}
 
 const val=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:""};
 const txtIds=["proc","cliente","inspector","supervisor"];
@@ -277,18 +330,17 @@ function stats(st){
  const res=done<total?"INCOMPLETO":(no===0&&malo===0?"CONFORME":"NO CONFORME");
  return{si,no,na,malo,done,total,pct,res};
 }
-const SH=["Controles previos","Área de trabajo","Equipos","EPP","Conductas operacionales","Medio ambiente"];
 function digest(st){
  const hall=[],reg=[],pend=[],blk=[],qty=[],obs=[];
  S.forEach((s,i)=>{let a=0,b=0,c=0,m=0;
   s.items.forEach((it,j)=>{const v=st.r[`${i}-${j}`];
-   if(!v)pend.push({it,sec:SH[i]});
-   if(v==="No"||v==="Malo")hall.push({it,v,sec:SH[i]});
-   if(v==="Regular")reg.push({it,sec:SH[i]});
+   if(!v)pend.push({it,sec:S[i].s});
+   if(v==="No"||v==="Malo")hall.push({it,v,sec:S[i].s});
+   if(v==="Regular")reg.push({it,sec:S[i].s});
    if(v==="Sí"||v==="Bueno")a++;else if(v==="No"||v==="Malo")b++;else if(v==="N/A")c++;else if(v==="Regular")m++;});
-  blk.push({n:SH[i],k:s.k,a,b,c,m,t:s.items.length});
+  blk.push({n:S[i].s,k:s.k,a,b,c,m,t:s.items.length});
   (s.qty||[]).forEach((q,j)=>qty.push({q,v:st.n[`${i}-${j}`]||"-"}));
-  if(st.o[i])obs.push({sec:SH[i],t:st.o[i].trim()});
+  if(st.o[i])obs.push({sec:S[i].s,t:st.o[i].trim()});
  });
  return{hall,reg,pend,blk,qty,obs};
 }
@@ -298,7 +350,7 @@ const resLine=k=>k.res==="NO CONFORME"?"NO CONFORME – detener y corregir":k.re
 function reportWA(st,k){
  const D=digest(st),L=[],pct=k.pct==null?"–":k.pct+"%";
  L.push("*CHECKLIST DE PROCEDIMIENTO INTERSEA*");
- L.push("_CHECK-CAI-001 · Centro de Acopio Integral_");
+ L.push(`_${P?P.code+" "+P.name:"-"} · Centro de Acopio Integral_`);
  L.push("");
  L.push(`${resIcon(k.res)} *${resLine(k)}*`);
  L.push(`Cumplimiento: *${pct}*  (Sí ${k.si} · No ${k.no} · N/A ${k.na})`);
@@ -362,7 +414,7 @@ function reportMail(st,k){
  L.push("");
  L.push("Saludos,");
  L.push(st.f.inspector||"");
- L.push(`CHECK-CAI-001 · Enviado el ${stamp(new Date())}`);
+ L.push(`${P?P.code:""} · Enviado el ${stamp(new Date())}`);
  return L.join("\n");
 }
 const report=reportMail;
@@ -384,7 +436,24 @@ function update(save=true){
  if(save){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 }
 let shown=false;
-try{const raw=localStorage.getItem(KEY);if(raw)apply(JSON.parse(raw))}catch(e){}
+$("procs").innerHTML=PROCS.map((p,i)=>`<button type="button" data-p="${i}"><span>${esc(p.code)}</span><b>${esc(p.short)}</b><small>${esc(p.desc)}</small></button>`).join("");
+function setProc(p){
+ P=p;S=p?p.sections:[];renderSecs();
+ $("proc").value=p?p.label:"";$("procName").textContent=p?`${p.code} · ${p.name}`:"";
+ $("hCode").hidden=!p;$("hCode").textContent=p?p.code:"";
+ $("hSub").textContent=p?`${p.name} · Centro de Acopio Integral`:"Centro de Acopio Integral · Inter Sea SpA";
+ document.body.classList.toggle("picking",!p);
+}
+$("procs").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;setProc(PROCS[+b.dataset.p]);shown=false;update();window.scrollTo({top:0,behavior:"smooth"})});
+$("chg").addEventListener("click",()=>{
+ const st=collect();const any=Object.values(st.r).some(Boolean)||Object.values(st.o).some(v=>v&&v.trim());
+ if(any&&!confirm("Al cambiar de procedimiento se borran las respuestas del checklist actual. Los datos de la inspección se mantienen. ¿Cambiar?"))return;
+ setProc(null);window.scrollTo({top:0,behavior:"smooth"});
+});
+try{const raw=localStorage.getItem(KEY);const saved=raw?JSON.parse(raw):null;
+ const p=saved&&saved.f?PROCS.find(x=>x.label===saved.f.proc):null;
+ setProc(p||null);if(saved)apply(saved);
+}catch(e){setProc(null)}
 showTs();
 const touch=e=>{if(!ts&&e.target.closest&&e.target.closest("main")){ts=stamp(new Date());showTs()}update()};
 document.addEventListener("input",touch);
@@ -399,7 +468,7 @@ $("copy").addEventListener("click",async()=>{
  setTimeout(()=>$("copyT").textContent="Copiar informe",2500);
 });
 
-const fileName=st=>`Checklist_INTERSEA_${(st.f.sector||"CAI").replace(/\s/g,"")}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
+const fileName=st=>`Checklist_INTERSEA_${P?P.code+"_":""}${(st.f.sector||"CAI").replace(/\s/g,"")}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
 const msg=t=>{$("msg").textContent=t};
 function buildPdf(st,k){
  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"mm",format:"a4"});
@@ -407,7 +476,7 @@ function buildPdf(st,k){
  d.setFillColor(...BLUE);d.rect(0,0,W,30,"F");
 
  d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(15);d.text("Checklist de procedimiento INTERSEA",M,14);
- d.setFont("helvetica","normal");d.setFontSize(9);d.text("CHECK-CAI-001 · Centro de Acopio Integral · Inter Sea SpA",M,20.5);
+ d.setFont("helvetica","normal");d.setFontSize(9);d.text(`${P?P.code+" "+P.name:""} · Centro de Acopio Integral · Inter Sea SpA`,M,20.5);
  const base={margin:{left:M,right:M,top:16,bottom:16},theme:"grid",styles:{fontSize:8.5,cellPadding:1.6,textColor:INK,lineColor:LN,lineWidth:.2}};
  d.autoTable({...base,startY:38,columnStyles:{0:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:36},2:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:30}},
   body:[["Fecha y hora","Inspección: "+(st.ts||"-"),"Generado",stamp(new Date())],["Turno",st.f.turno||"-","Sector",st.f.sector||"-"],["Procedimiento",st.f.proc||"-","Cliente",st.f.cliente||"-"],["Inspector",st.f.inspector||"-","Supervisor",st.f.supervisor||"-"]]});
@@ -441,7 +510,7 @@ function buildPdf(st,k){
  d.setTextColor(...MUT);d.setFont("helvetica","normal");d.setFontSize(9);
  d.text("Realizó la inspección: "+(st.f.inspector||""),M,y+5);d.text("Supervisor responsable: "+(st.f.supervisor||""),W-M-75,y+5);
  const n=d.getNumberOfPages();
- for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);d.setTextColor(...MUT);d.text(`CHECK-CAI-001 · Página ${p} de ${n}`,W-M,291,{align:"right"})}
+ for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);d.setTextColor(...MUT);d.text(`${P?P.code:""} · Página ${p} de ${n}`,W-M,291,{align:"right"})}
  return d;
 }
 function makePdf(){
@@ -468,7 +537,7 @@ $("dYes").addEventListener("click",()=>{
  try{localStorage.removeItem(KEY)}catch(e){}
  document.querySelectorAll("input[type=radio]").forEach(r=>r.checked=false);
  document.querySelectorAll("input[type=text],input[type=number],textarea,select").forEach(e=>e.value="");
- ts="";showTs();shown=false;$("dlg").close();update();window.scrollTo({top:0,behavior:"smooth"});
+ ts="";showTs();shown=false;$("dlg").close();setProc(null);update();window.scrollTo({top:0,behavior:"smooth"});
 });
 update(false);
 }
