@@ -139,7 +139,7 @@ dialog .row{margin-top:16px}
 <label class="f">Realizó la inspección<input type="text" id="nombre" autocomplete="name" enterkeyhint="next" placeholder="Tu nombre"></label>
 <label class="f">Transporte<input type="text" id="transporte" autocomplete="off" enterkeyhint="next" placeholder="Empresa de transporte"></label>
 <div class="f">Jornada<div class="seg" role="radiogroup" aria-label="Jornada"><label><input type="radio" name="jornada" value="Día"><span>Día</span></label><label><input type="radio" name="jornada" value="Noche"><span>Noche</span></label></div></div>
-<div class="f">Turno<div class="seg" role="radiogroup" aria-label="Turno"><label><input type="radio" name="turno" value="A"><span>A</span></label><label><input type="radio" name="turno" value="B"><span>B</span></label><label><input type="radio" name="turno" value="C"><span>C</span></label></div></div>
+<div class="f">Turno (según la hora)<output class="tsbox" id="turnoOut"></output></div>
 <p class="err" id="e0" role="alert"></p>
 </section>
 
@@ -206,7 +206,12 @@ const steps=[...document.querySelectorAll(".step")];
 $("dots").innerHTML=NAMES.map((n,i)=>`<li><button type="button" data-go="${i}" aria-label="Paso ${i+1}: ${n}">${i+1}</button>${n}</li>`).join("");
 
 const BLANK=()=>({ts:"",nombre:"",transporte:"",jornada:"",turno:"",ph:{},step:0});
-const TXT=["nombre","transporte"],RAD=["jornada","turno"];
+const TXT=["nombre","transporte"],RAD=["jornada"];
+// Shift from the clock: A 08:00–15:30, B 15:30–23:00, C 23:00–06:30. 06:30–08:00 counts as A (arrival for the 1st shift).
+const TURNOS={A:"1° Turno · 08:00 a 15:30 hrs.",B:"2° Turno · 15:30 a 23:00 hrs.",C:"3° Turno · 23:00 a 06:30 hrs."};
+function turnoAt(d){const m=d.getHours()*60+d.getMinutes();return m>=930&&m<1380?"B":(m>=1380||m<390)?"C":"A"}
+const parseTs=t=>{const x=/^(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(t||"");return x?new Date(+x[3],x[2]-1,+x[1],+x[4],+x[5]):null};
+function showTurno(){st.turno=turnoAt(parseTs(st.ts)||new Date());$("turnoOut").textContent=`Turno ${st.turno} · ${TURNOS[st.turno]}`}
 let st=BLANK();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));return true}catch(e){return false}}
 try{const raw=localStorage.getItem(KEY);if(raw)st={...BLANK(),...JSON.parse(raw)}}catch(e){}
@@ -216,14 +221,14 @@ function fill(){
  RAD.forEach(n=>{document.querySelectorAll(`input[name=${n}]`).forEach(r=>r.checked=r.value===st[n])});
  P.forEach(p=>showPhoto(p.k));
 }
-function showTs(){const o=$("tsOut");o.textContent=st.ts?st.ts+" h":"Se registra al pasar al siguiente paso";o.classList.toggle("empty",!st.ts)}
+function showTs(){const o=$("tsOut");o.textContent=st.ts?st.ts+" h":"Se registra al pasar al siguiente paso";o.classList.toggle("empty",!st.ts);showTurno()}
 function showPhoto(k){
  const ph=st.ph[k];$(`box-${k}`).classList.toggle("has",!!ph);
  if(ph){$(`img-${k}`).src=ph.d;$(`ts-${k}`).textContent=ph.t}
 }
 const okData=()=>st.nombre.trim()&&st.transporte.trim()&&st.jornada&&st.turno;
 function valid(i){
- if(i===0)return okData()?"":"Completa nombre, transporte, jornada y turno.";
+ if(i===0)return okData()?"":"Completa nombre, transporte y jornada.";
  if(i>=1&&i<=3)return st.ph[P[i-1].k]?"":"Falta la foto para continuar.";
  return "";
 }
@@ -295,7 +300,7 @@ function openView(k){const ph=st.ph[k];if(!ph)return;$("view").dataset.k=k;$("vi
 $("vClose").addEventListener("click",()=>$("view").close());
 $("vRetake").addEventListener("click",()=>{const k=$("view").dataset.k;$("view").close();$(`cam-${k}`).click()});
 
-const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno]];
+const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno?`${st.turno} · ${TURNOS[st.turno]}`:"-"]];
 function summary(){
  $("sumDl").innerHTML=rowsData(st.ts?st.ts+" h":"-").map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||"-")}</dd>`).join("");
  $("thumbs").innerHTML=P.map(p=>`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k]?st.ph[p.k].d:""}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`).join("");
@@ -372,6 +377,7 @@ function confetti(){
 }
 
 fill();
+setInterval(()=>{if(!st.ts)showTurno()},60000);
 go(Math.max(0,Math.min(+st.step||0,reached(),4)),1);
 }
 </script>
