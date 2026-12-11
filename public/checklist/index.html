@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verificación de condiciones en terreno</title>
-<meta name="claude:search" content="Formulario móvil de verificación de condiciones en terreno para un centro de acopio de concentrados minerales. El inspector marca cada control como Sí, No o N/A, evalúa el estado de los equipos y anota observaciones. La página calcula el porcentaje de cumplimiento y el resultado, y arma un informe para enviarlo por correo o copiarlo. Es una lista de chequeo o checklist de inspección de seguridad.">
+<title>Checklist de procedimiento INTERSEA</title>
+<meta name="claude:search" content="Checklist de procedimiento INTERSEA: formulario móvil de verificación de condiciones en terreno para un centro de acopio de concentrados minerales. El inspector marca cada control como Sí, No o N/A, evalúa el estado de los equipos y anota observaciones. La página calcula el porcentaje de cumplimiento y el resultado, y arma un informe para enviarlo por correo o copiarlo. Es una lista de chequeo o checklist de inspección de seguridad.">
 <script src="/vendor/jspdf.umd.min.js" defer></script>
 <script src="/vendor/jspdf.plugin.autotable.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -112,7 +112,7 @@ dialog[open]{animation:dlgIn .25s cubic-bezier(.2,.8,.2,1)}
 .prog .pct{font-family:Outfit,Arial,sans-serif;font-size:20px;font-weight:700;color:var(--blueT);white-space:nowrap}
 </style>
 <header class="top"><div class="wrap">
-<div><a class="back" href="/">← Herramientas</a><h1>Verificación de condiciones en terreno</h1><p>Centro de Acopio Integral · Inter Sea SpA</p><span class="code">CHECK-CAI-001</span></div>
+<div><a class="back" href="/">← Herramientas</a><h1>Checklist de procedimiento INTERSEA</h1><p>Centro de Acopio Integral · Inter Sea SpA</p><span class="code">CHECK-CAI-001</span></div>
 </div></header>
 <div class="prog" aria-live="polite"><div class="wrap"><div class="bar"><i id="barI"></i></div><b id="progT">0 de 0 ítems</b><span class="pct" id="pctT">–</span></div></div>
 
@@ -297,7 +297,7 @@ const resIcon=r=>r==="CONFORME"?"✅":r==="NO CONFORME"?"⚠️":"⏳";
 const resLine=k=>k.res==="NO CONFORME"?"NO CONFORME – detener y corregir":k.res==="INCOMPLETO"?"INCOMPLETO – faltan ítems por responder":"CONFORME";
 function reportWA(st,k){
  const D=digest(st),L=[],pct=k.pct==null?"–":k.pct+"%";
- L.push("*VERIFICACIÓN DE CONDICIONES EN TERRENO*");
+ L.push("*CHECKLIST DE PROCEDIMIENTO INTERSEA*");
  L.push("_CHECK-CAI-001 · Centro de Acopio Integral_");
  L.push("");
  L.push(`${resIcon(k.res)} *${resLine(k)}*`);
@@ -331,7 +331,7 @@ function reportMail(st,k){
  const D=digest(st),L=[],pct=k.pct==null?"–":k.pct+"%",HR="────────────────────────────";
  L.push("Estimados:");
  L.push("");
- L.push(`Les comparto el resultado de la verificación de condiciones en terreno realizada el ${st.ts||"-"} en ${st.f.sector||"el Centro de Acopio Integral"}.`);
+ L.push(`Les comparto el resultado del checklist de procedimiento INTERSEA realizado el ${st.ts||"-"} en ${st.f.sector||"el Centro de Acopio Integral"}.`);
  L.push("");
  L.push(`RESULTADO: ${resLine(k)}`);
  L.push(`Cumplimiento: ${pct} (Sí ${k.si} · No ${k.no} · N/A ${k.na})`);
@@ -378,7 +378,7 @@ function update(save=true){
  b.textContent=k.res==="INCOMPLETO"?`Faltan ${k.total-k.done} ítems por responder`:k.res==="CONFORME"?`Conforme · ${k.pct==null?"–":k.pct+"%"}`:`No conforme · detener y corregir`;
  S.forEach((s,i)=>{let d=0;s.items.forEach((_,j)=>{const v=st.r[`${i}-${j}`];if(v)d++;$(`it-${i}-${j}`).classList.toggle("miss",!v&&shown)});$(`c${i}`).textContent=`${d}/${s.items.length}`;$(`c${i}`).classList.toggle("full",d===s.items.length)});
  $("pendNote").innerHTML=k.done<k.total?`<span class="warn">Quedan ${k.total-k.done} ítems sin responder.</span> Puedes enviarlo igual; aparecerán como “sin responder”.`:"";
- const subj=`${k.res} – Verificación en terreno ${st.f.sector||"CAI"} – ${st.ts||stamp(new Date())}`.replace(/\s+/g," ").trim();
+ const subj=`${k.res} – Checklist de procedimiento INTERSEA ${st.f.sector||"CAI"} – ${st.ts||stamp(new Date())}`.replace(/\s+/g," ").trim();
  $("mail").href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(reportMail(st,k))}`;
  $("wa").href=`https://wa.me/?text=${encodeURIComponent(reportWA(st,k))}`;
  if(save){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -399,14 +399,14 @@ $("copy").addEventListener("click",async()=>{
  setTimeout(()=>$("copyT").textContent="Copiar informe",2500);
 });
 
-const fileName=st=>`Verificacion_${(st.f.sector||"CAI").replace(/\s/g,"")}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
+const fileName=st=>`Checklist_INTERSEA_${(st.f.sector||"CAI").replace(/\s/g,"")}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
 const msg=t=>{$("msg").textContent=t};
 function buildPdf(st,k){
  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"mm",format:"a4"});
  const W=210,M=14,BLUE=[0,138,216],DEEP=[0,107,168],INK=[46,52,56],MUT=[91,103,112],OR=[243,146,0],ORT=[255,241,221],ORX=[166,85,0],BT=[227,242,252],GT=[233,237,240],LN=[221,228,234];
  d.setFillColor(...BLUE);d.rect(0,0,W,30,"F");
 
- d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(15);d.text("Verificación de condiciones en terreno",M,14);
+ d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(15);d.text("Checklist de procedimiento INTERSEA",M,14);
  d.setFont("helvetica","normal");d.setFontSize(9);d.text("CHECK-CAI-001 · Centro de Acopio Integral · Inter Sea SpA",M,20.5);
  const base={margin:{left:M,right:M,top:16,bottom:16},theme:"grid",styles:{fontSize:8.5,cellPadding:1.6,textColor:INK,lineColor:LN,lineWidth:.2}};
  d.autoTable({...base,startY:38,columnStyles:{0:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:36},2:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:30}},
@@ -455,7 +455,7 @@ $("share").addEventListener("click",async()=>{
  const r=makePdf();if(!r)return;
  const file=new File([r.blob],r.name,{type:"application/pdf"});
  const D=digest(r.st);
- const text=[`Verificación de condiciones en terreno – ${r.st.f.sector||"CAI"}`,`Fecha y hora: ${r.st.ts||"-"}`,`Resultado: ${resLine(r.k)}`,`Cumplimiento: ${r.k.pct==null?"–":r.k.pct+"%"} · Hallazgos: ${D.hall.length}`,"Detalle completo en el PDF adjunto."].join("\n");
+ const text=[`Checklist de procedimiento INTERSEA – ${r.st.f.sector||"CAI"}`,`Fecha y hora: ${r.st.ts||"-"}`,`Resultado: ${resLine(r.k)}`,`Cumplimiento: ${r.k.pct==null?"–":r.k.pct+"%"} · Hallazgos: ${D.hall.length}`,"Detalle completo en el PDF adjunto."].join("\n");
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:r.name,text});msg("")}
   catch(e){if(e&&e.name==="AbortError")return;download(r.blob,r.name);msg("No se pudo abrir el menú Compartir; se descargó el PDF para que lo adjuntes.")}
