@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificación de condiciones en terreno</title>
+<meta name="claude:search" content="Formulario móvil de verificación de condiciones en terreno para un centro de acopio de concentrados minerales. El inspector marca cada control como Sí, No o N/A, evalúa el estado de los equipos y anota observaciones. La página calcula el porcentaje de cumplimiento y el resultado, y arma un informe para enviarlo por correo o copiarlo. Es una lista de chequeo o checklist de inspección de seguridad.">
+<script src="/vendor/jspdf.umd.min.js" defer></script>
+<script src="/vendor/jspdf.plugin.autotable.min.js" defer></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm field tool, clear and quick to tap with gloves on.
+   IDEA: the paper inspection sheet on a clipboard, turned into big tappable rows.
+   PICTURE: the form itself, with a live result card that follows the inspector.
+   COLOUR and TYPE: blue on white, grey ink, orange only for "No" and warnings; Outfit + Inter.
+   LAYOUT: one column, sticky progress bar, sections as cards, actions at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--orS:#F39200;--na:light-dark(#E7ECEF,#2B363E);--band:light-dark(#008AD8,#0B4F7A);--grayBg:light-dark(#E9EDF0,#26313A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* EFFECTS: moving header, cards that rise in, tactile buttons, live progress, celebration at 100%. */
+@keyframes bandMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes sweep{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-24px,14px) scale(1.12)}}
+@keyframes stripes{to{background-position:28px 0}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--blue) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--blue) 0%,transparent),0 8px 30px -12px var(--blue)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--blue) 18%,transparent),0 12px 40px -10px var(--blue)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r));opacity:.9}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+
+.top{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--band),color-mix(in srgb,var(--band) 65%,#2EC5F2),color-mix(in srgb,var(--band) 70%,#002B4A),var(--band));background-size:300% 300%;animation:bandMove 16s ease infinite}
+.top::before,.top::after{content:"";position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%)}
+.top::before{width:260px;height:260px;right:-60px;top:-110px;animation:floaty 9s ease-in-out infinite}
+.top::after{width:180px;height:180px;left:38%;bottom:-120px;animation:floaty 12s ease-in-out infinite reverse}
+.top .wrap{position:relative;z-index:1}
+.top .wrap>div{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.top .code{animation:rise .7s .25s cubic-bezier(.2,.8,.2,1) both}
+
+.card{transition:box-shadow .3s,transform .3s,opacity .6s}
+@media(hover:hover){.card:hover{box-shadow:0 14px 34px -18px color-mix(in srgb,var(--blue) 60%,transparent)}}
+.card.rv{opacity:0;transform:translateY(28px)}
+.card.rv.in{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+
+.bar i{position:relative;background:linear-gradient(90deg,var(--blue),#2EC5F2);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.bar i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 7px,transparent 7px 14px);animation:stripes .8s linear infinite}
+.bar.done i{background:linear-gradient(90deg,#00B37A,#2EC5F2)}
+.bar.done{box-shadow:0 0 14px color-mix(in srgb,#2EC5F2 55%,transparent)}
+.prog .pct{display:inline-block}
+.bump{animation:bump .4s ease}
+
+.seg span{position:relative;overflow:hidden;transition:background .2s,border-color .2s,color .2s,transform .12s,box-shadow .2s}
+.seg span:active{transform:scale(.95)}
+@media(hover:hover){.seg span:hover{border-color:var(--blue)}}
+.seg input:checked+span{animation:pop .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 6px 16px -8px currentColor}
+.rip{position:absolute;left:0;top:0;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(0);animation:ripple .55s ease-out forwards;pointer-events:none}
+
+.it{transition:background .3s}
+.it:has(input:checked) p{color:var(--ink)}
+.it:has(input[value=No]:checked),.it:has(input[value=Malo]:checked){background:linear-gradient(90deg,var(--orBg),transparent 70%);margin:0 -18px;padding-left:18px;padding-right:18px}
+.sec h2 .cnt{transition:background .3s,color .3s}
+.sec h2 .cnt.full{animation:pulse .8s ease-out}
+.sec h2 .cnt.full::before{content:"✓ "}
+.sec h2 .n{transition:transform .3s}
+.sec:has(.cnt.full) h2 .n{background:#00B37A;transform:rotate(360deg)}
+
+input[type=text],input[type=date],input[type=number],select,textarea{transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+
+.res.r-ok{animation:glow 2.6s ease-in-out infinite}
+.res.r-bad{animation:shake .5s ease}
+.badge{transition:background .3s,color .3s}
+
+.btn{position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s,filter .2s}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.45)}}
+.btn:active{transform:scale(.97)}
+.btn.pri::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
+dialog[open]{animation:dlgIn .25s cubic-bezier(.2,.8,.2,1)}
+
+@media print{.card.rv{opacity:1;transform:none}.confetti{display:none}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall var(--t) cubic-bezier(.25,.6,.4,1) forwards}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:16px;padding-top:18px;padding-bottom:18px}
+
+.top h1{font-size:clamp(22px,5vw,30px);text-wrap:balance}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+.top .back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.top .back:hover{color:#fff;text-decoration:underline}
+.top .code{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px;font-weight:600;color:#fff}
+.prog{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.prog .wrap{padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:14px}
+.bar{flex:1;height:10px;border-radius:5px;background:light-dark(#CFE4F3,#1F3646);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.prog b{font-size:14px;white-space:nowrap}
+.prog .pct{font-family:Outfit,Arial,sans-serif;font-size:20px;font-weight:700;color:var(--blueT);white-space:nowrap}
+</style>
+<header class="top"><div class="wrap">
+<div><a class="back" href="/">← Herramientas</a><h1>Verificación de condiciones en terreno</h1><p>Centro de Acopio Integral · Inter Sea SpA</p><span class="code">CHECK-CAI-001</span></div>
+</div></header>
+<div class="prog" aria-live="polite"><div class="wrap"><div class="bar"><i id="barI"></i></div><b id="progT">0 de 0 ítems</b><span class="pct" id="pctT">–</span></div></div>
+
+<main class="wrap">
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)}
+label.f.full{grid-column:1/-1}
+input[type=text],input[type=date],input[type=number],select,textarea{width:100%;min-height:44px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+textarea{min-height:80px;resize:vertical}
+.tsbox{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--ink);font-weight:600;font-size:16px}
+.tsbox.empty{color:var(--mut);font-weight:400;font-size:14px}
+.btn.wa{background:#25D366;border-color:#25D366;color:#0B3B1E}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two .btn{font-size:15px;min-height:48px}
+.msg{min-height:0;margin:0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg input[value=No]:checked+span,.seg input[value=Malo]:checked+span{background:var(--orS);border-color:var(--orS);color:#2E3438}
+.seg input[value="N/A"]:checked+span{background:#5B6770;border-color:#5B6770;color:#fff}
+.seg input[value=Regular]:checked+span{background:#F6C86B;border-color:#F6C86B;color:#2E3438}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="card" aria-labelledby="hD">
+<h2 id="hD" style="font-size:20px;margin-bottom:14px">Datos de la inspección</h2>
+<div class="grid">
+<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Fecha y hora de la inspección<output id="ts" class="tsbox" aria-live="polite">Se registra al marcar el primer ítem</output></div>
+<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Turno<div class="seg" role="radiogroup" aria-label="Turno"><label><input type="radio" name="turno" value="Día"><span>Día</span></label><label><input type="radio" name="turno" value="Noche"><span>Noche</span></label></div></div>
+<div class="f full" style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mut)">Sector<div class="seg" role="radiogroup" aria-label="Sector"><label><input type="radio" name="sector" value="CAI 1"><span>CAI 1</span></label><label><input type="radio" name="sector" value="CAI 2"><span>CAI 2</span></label><label><input type="radio" name="sector" value="CAI 3"><span>CAI 3</span></label></div></div>
+<label class="f full">Procedimiento<select id="proc"><option value="">Seleccionar…</option><option>PTO-CAI-001 Recepción</option><option>PTO-CAI-002 Despacho</option><option>PTO-CAI-003 Mezcla</option><option>PTO-CAI-010 Harneo</option></select></label>
+<label class="f">Cliente<input type="text" id="cliente" autocomplete="off"></label>
+<label class="f">Realizó la inspección<input type="text" id="inspector" autocomplete="name"></label>
+<label class="f full">Supervisor responsable<input type="text" id="supervisor" autocomplete="off"></label>
+</div>
+</section>
+
+<style>
+.card>h2:first-child{margin:-18px -18px 14px!important;padding:14px 18px;background:var(--blueBg);color:var(--blueT);border-radius:17px 17px 0 0}
+.sec h2{font-size:19px;display:flex;align-items:center;gap:10px}
+.sec h2 .n{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;flex:none}
+.sec h2 .cnt{margin-left:auto;font-family:Inter,Arial,sans-serif;font-size:13px;font-weight:600;color:var(--blueT);background:var(--card);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.sec h2 .cnt.full{background:var(--blue);color:#fff}
+.it{padding:14px 0;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0}
+.it p{margin:0 0 10px;font-weight:500}
+.it.miss p::after{content:" · pendiente";color:var(--or);font-size:13px;font-weight:600}
+.qty{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.qty input{max-width:110px;text-align:right}
+.obs{margin-top:12px}
+</style>
+<div id="secs"></div>
+
+<style>
+.res{border:2px solid var(--line)}
+.res.r-ok{border-color:var(--blue)}.res.r-ok>h2:first-child{background:var(--blue);color:#fff}
+.res.r-bad{border-color:var(--orS)}.res.r-bad>h2:first-child{background:var(--orS);color:#2E3438}
+.res.r-pend>h2:first-child{background:#5B6770;color:#fff}
+.res .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-weight:700;font-family:Outfit,Arial,sans-serif;font-size:18px}
+.ok{background:var(--blueBg);color:var(--blueT)}.bad{background:var(--orBg);color:var(--or)}.pend{background:var(--na);color:var(--mut)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.nums div{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
+.nums .t-si{background:var(--blueBg)}.nums .t-si b{color:var(--blueT)}
+.nums .t-no,.nums .t-malo{background:var(--orBg)}.nums .t-no b,.nums .t-malo b{color:var(--or)}
+.nums .t-na{background:var(--grayBg)}
+.nums b{display:block;font-family:Outfit,Arial,sans-serif;font-size:clamp(22px,6vw,30px);line-height:1.1}
+.nums span{font-size:13px;color:var(--mut)}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;text-decoration:none;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.warn{color:var(--or);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .row{display:flex;gap:10px;margin-top:16px}dialog .row .btn{flex:1}
+@media(max-width:600px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="card res r-pend" id="resC" aria-labelledby="hR">
+<h2 id="hR" style="font-size:20px;margin-bottom:12px">Resultado</h2>
+<span class="badge pend" id="badge">Faltan ítems por responder</span>
+<div class="nums">
+<div class="t-si"><b id="nSi">0</b><span>Cumplen (Sí)</span></div>
+<div class="t-no"><b id="nNo">0</b><span>No cumplen</span></div>
+<div class="t-na"><b id="nNa">0</b><span>No aplican</span></div>
+<div class="t-malo"><b id="nMalo">0</b><span>Equipos en estado Malo</span></div>
+</div>
+<p class="note" id="pendNote"></p>
+<div class="acts">
+<button class="btn pri" id="share" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M12 11v6M9 14l3-3 3 3"/></svg>Compartir informe con PDF</button>
+<p class="msg" id="msg" role="status"></p>
+<p class="note" style="margin:4px 0 -2px">Solo texto, sin PDF:</p>
+<div class="two">
+<a class="btn" id="mail" href="mailto:"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Correo</a>
+<a class="btn wa" id="wa" href="https://wa.me/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/></svg>WhatsApp</a>
+</div>
+<div class="two">
+<button class="btn" id="pdf" type="button">Descargar PDF</button>
+<button class="btn" id="copy" type="button"><span id="copyT">Copiar informe</span></button>
+</div>
+<button class="btn" id="reset" type="button">Nuevo formulario</button>
+</div>
+<p class="note"><b>Compartir informe con PDF</b> abre el menú Compartir del teléfono: elige WhatsApp, Gmail u Outlook y el PDF con todos los resultados va adjunto, con el destinatario que quieras. Los botones de texto envían el resumen sin adjunto.</p>
+</section>
+
+<dialog id="dlg"><h3 style="font-size:20px">¿Empezar un formulario nuevo?</h3><p class="note">Se borrarán las respuestas de esta inspección en este teléfono.</p><div class="row"><button class="btn" id="dNo" type="button">Cancelar</button><button class="btn pri" id="dYes" type="button">Borrar y empezar</button></div></dialog>
+</main>
+
+<script>
+{
+const S=[
+ {t:"Controles previos a la faena",k:"sn",items:["Charla de seguridad de 5 minutos realizada","ART revisado y firmado por el Supervisor","Check list de maquinaria completado","Autorización del Supervisor registrada","Procedimiento difundido al personal (DS N°44, derecho a saber)","Planificación comunicada (galpón, lotes, cantidades)"]},
+ {t:"Área de trabajo",k:"sn",items:["Área segregada con conos y cadenas","Letreros de advertencia y control de acceso","Área libre, despejada y ordenada","Visibilidad e iluminación adecuadas","Camino humectado (control de polvo)","Extintores disponibles y vigentes"]},
+ {t:"Equipos y maquinaria",k:"eq",items:["Cargador frontal","Reach stacker","Grúa horquilla","Harnero","Romana","Bocina y alarma de retroceso"],qty:["Equipos operando en el área"]},
+ {t:"Elementos de protección personal",k:"sn",items:["Casco de seguridad con barbiquejo","Lentes de seguridad claros u oscuros","Zapatos de seguridad","Guantes de cabritilla o nitrilo","Chaleco geólogo","Buzo de papel","Respirador de medio rostro con filtros","Mascarilla desechable","Bloqueador solar"],qty:["Trabajadores en la faena","Trabajadores sin EPP completo"]},
+ {t:"Conductas operacionales",k:"sn",items:["Nómina de camiones verificada en portería","Camiones guiados por el movilizador","Personal fuera del radio de acción del cargador","Bocina al entrar y salir del galpón","Sin maniobras en paralelo (reach stacker / cargador)","Velocidad máxima respetada","Motor apagado con camión estacionado","Pesaje en romana con ticket y guía"]},
+ {t:"Medio ambiente y orden",k:"sn",items:["Sin derrames de combustible","Residuos en contenedores según clasificación","Residuos peligrosos en bodega RESPEL","Carga rechazada en maxibags, en área designada","Área limpia al término de la faena"]}
+];
+const OPT={sn:["Sí","No","N/A"],eq:["Bueno","Regular","Malo","N/A"]};
+const KEY="ulog-check-cai-001-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("secs").innerHTML=S.map((s,i)=>`<section class="card sec" aria-labelledby="h${i}">
+<h2 id="h${i}"><span class="n">${i+1}</span>${esc(s.t)}<span class="cnt" id="c${i}"></span></h2>
+${s.items.map((it,j)=>`<div class="it" id="it-${i}-${j}"><p id="l-${i}-${j}">${esc(it)}</p><div class="seg" role="radiogroup" aria-labelledby="l-${i}-${j}">${OPT[s.k].map(o=>`<label><input type="radio" name="q-${i}-${j}" value="${o}"><span>${o}</span></label>`).join("")}</div></div>`).join("")}
+${(s.qty||[]).map((q,j)=>`<label class="qty" for="n-${i}-${j}"><span>${esc(q)}</span><input type="number" inputmode="numeric" min="0" step="1" id="n-${i}-${j}"></label>`).join("")}
+<label class="f obs">Observaciones<textarea id="o-${i}" placeholder="Hallazgos, acciones tomadas, responsables…"></textarea></label>
+</section>`).join("");
+
+const val=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:""};
+const txtIds=["proc","cliente","inspector","supervisor"];
+const p2=n=>String(n).padStart(2,"0");
+const stamp=d=>`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+let ts="";
+function showTs(){const o=$("ts");o.textContent=ts?ts+" h":"Se registra al marcar el primer ítem";o.classList.toggle("empty",!ts)}
+
+function collect(){
+ const st={ts,f:{},r:{},n:{},o:{}};
+ txtIds.forEach(id=>st.f[id]=$(id).value);
+ st.f.turno=val("turno");st.f.sector=val("sector");
+ S.forEach((s,i)=>{s.items.forEach((_,j)=>st.r[`${i}-${j}`]=val(`q-${i}-${j}`));(s.qty||[]).forEach((_,j)=>st.n[`${i}-${j}`]=$(`n-${i}-${j}`).value);st.o[i]=$(`o-${i}`).value});
+ return st;
+}
+function apply(st){
+ ts=st.ts||"";
+ txtIds.forEach(id=>{if(st.f&&st.f[id]!=null)$(id).value=st.f[id]});
+ ["turno","sector"].forEach(n=>{const v=st.f&&st.f[n];if(v){const r=document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`);if(r)r.checked=true}});
+ Object.entries(st.r||{}).forEach(([k,v])=>{if(!v)return;const r=document.querySelector(`input[name="q-${k}"][value="${CSS.escape(v)}"]`);if(r)r.checked=true});
+ Object.entries(st.n||{}).forEach(([k,v])=>{const e=$(`n-${k}`);if(e)e.value=v});
+ Object.entries(st.o||{}).forEach(([k,v])=>{const e=$(`o-${k}`);if(e)e.value=v});
+}
+function stats(st){
+ let si=0,no=0,na=0,malo=0,done=0,total=0;
+ S.forEach((s,i)=>s.items.forEach((_,j)=>{const v=st.r[`${i}-${j}`];total++;if(v)done++;
+  if(s.k==="sn"){if(v==="Sí")si++;else if(v==="No")no++;else if(v==="N/A")na++}
+  else{if(v==="Malo")malo++;if(v==="N/A")na++}}));
+ const pct=si+no?Math.round(si/(si+no)*100):null;
+ const res=done<total?"INCOMPLETO":(no===0&&malo===0?"CONFORME":"NO CONFORME");
+ return{si,no,na,malo,done,total,pct,res};
+}
+const SH=["Controles previos","Área de trabajo","Equipos","EPP","Conductas operacionales","Medio ambiente"];
+function digest(st){
+ const hall=[],reg=[],pend=[],blk=[],qty=[],obs=[];
+ S.forEach((s,i)=>{let a=0,b=0,c=0,m=0;
+  s.items.forEach((it,j)=>{const v=st.r[`${i}-${j}`];
+   if(!v)pend.push({it,sec:SH[i]});
+   if(v==="No"||v==="Malo")hall.push({it,v,sec:SH[i]});
+   if(v==="Regular")reg.push({it,sec:SH[i]});
+   if(v==="Sí"||v==="Bueno")a++;else if(v==="No"||v==="Malo")b++;else if(v==="N/A")c++;else if(v==="Regular")m++;});
+  blk.push({n:SH[i],k:s.k,a,b,c,m,t:s.items.length});
+  (s.qty||[]).forEach((q,j)=>qty.push({q,v:st.n[`${i}-${j}`]||"-"}));
+  if(st.o[i])obs.push({sec:SH[i],t:st.o[i].trim()});
+ });
+ return{hall,reg,pend,blk,qty,obs};
+}
+const blkLine=b=>b.k==="eq"?`Bueno ${b.a} · Regular ${b.m} · Malo ${b.b} · N/A ${b.c}`:`Sí ${b.a} · No ${b.b} · N/A ${b.c}`;
+const resIcon=r=>r==="CONFORME"?"✅":r==="NO CONFORME"?"⚠️":"⏳";
+const resLine=k=>k.res==="NO CONFORME"?"NO CONFORME – detener y corregir":k.res==="INCOMPLETO"?"INCOMPLETO – faltan ítems por responder":"CONFORME";
+function reportWA(st,k){
+ const D=digest(st),L=[],pct=k.pct==null?"–":k.pct+"%";
+ L.push("*VERIFICACIÓN DE CONDICIONES EN TERRENO*");
+ L.push("_CHECK-CAI-001 · Centro de Acopio Integral_");
+ L.push("");
+ L.push(`${resIcon(k.res)} *${resLine(k)}*`);
+ L.push(`Cumplimiento: *${pct}*  (Sí ${k.si} · No ${k.no} · N/A ${k.na})`);
+ L.push(`Equipos en estado Malo: *${k.malo}*`);
+ L.push("");
+ L.push("*Datos*");
+ L.push(`• Fecha y hora: ${st.ts||"-"}`);
+ L.push(`• Sector: ${st.f.sector||"-"} · Turno: ${st.f.turno||"-"}`);
+ L.push(`• Procedimiento: ${st.f.proc||"-"}`);
+ if(st.f.cliente)L.push(`• Cliente: ${st.f.cliente}`);
+ L.push(`• Inspector: ${st.f.inspector||"-"}`);
+ L.push(`• Supervisor: ${st.f.supervisor||"-"}`);
+ L.push("");
+ L.push("*Hallazgos que requieren acción*");
+ if(D.hall.length)D.hall.forEach((h,n)=>L.push(`${n+1}. ${h.it} – *${h.v}* _(${h.sec})_`));else L.push("Sin hallazgos.");
+ if(D.reg.length){L.push("");L.push("*Equipos en estado Regular*");D.reg.forEach(r=>L.push(`• ${r.it}`))}
+ if(D.obs.length){L.push("");L.push("*Observaciones*");D.obs.forEach(o=>L.push(`• _${o.sec}:_ ${o.t}`))}
+ L.push("");
+ L.push("*Resultado por bloque*");
+ D.blk.forEach(b=>L.push(`• ${b.n}: ${blkLine(b)}`));
+ L.push("");
+ L.push("*Cantidades*");
+ D.qty.forEach(q=>L.push(`• ${q.q}: ${q.v}`));
+ if(D.pend.length){L.push("");L.push(`_Quedan ${D.pend.length} ítems sin responder._`)}
+ L.push("");
+ L.push(`_Enviado: ${stamp(new Date())}_`);
+ return L.join("\n");
+}
+function reportMail(st,k){
+ const D=digest(st),L=[],pct=k.pct==null?"–":k.pct+"%",HR="────────────────────────────";
+ L.push("Estimados:");
+ L.push("");
+ L.push(`Les comparto el resultado de la verificación de condiciones en terreno realizada el ${st.ts||"-"} en ${st.f.sector||"el Centro de Acopio Integral"}.`);
+ L.push("");
+ L.push(`RESULTADO: ${resLine(k)}`);
+ L.push(`Cumplimiento: ${pct} (Sí ${k.si} · No ${k.no} · N/A ${k.na})`);
+ L.push(`Equipos en estado Malo: ${k.malo}`);
+ if(D.pend.length)L.push(`Ítems sin responder: ${D.pend.length}`);
+ L.push("");
+ L.push("DATOS DE LA INSPECCIÓN");L.push(HR);
+ L.push(`Fecha y hora: ${st.ts||"-"}`);
+ L.push(`Sector / turno: ${st.f.sector||"-"} / ${st.f.turno||"-"}`);
+ L.push(`Procedimiento: ${st.f.proc||"-"}`);
+ L.push(`Cliente: ${st.f.cliente||"-"}`);
+ L.push(`Inspector: ${st.f.inspector||"-"}`);
+ L.push(`Supervisor responsable: ${st.f.supervisor||"-"}`);
+ L.push("");
+ L.push("HALLAZGOS QUE REQUIEREN ACCIÓN");L.push(HR);
+ if(D.hall.length)D.hall.forEach((h,n)=>L.push(`${n+1}. ${h.it}: ${h.v} (${h.sec})`));else L.push("Sin hallazgos.");
+ if(D.reg.length){L.push("");L.push("EQUIPOS EN ESTADO REGULAR");L.push(HR);D.reg.forEach(r=>L.push(`- ${r.it}`))}
+ if(D.obs.length){L.push("");L.push("OBSERVACIONES");L.push(HR);D.obs.forEach(o=>L.push(`- ${o.sec}: ${o.t}`))}
+ L.push("");
+ L.push("RESULTADO POR BLOQUE");L.push(HR);
+ D.blk.forEach((b,i)=>L.push(`${i+1}. ${b.n}: ${blkLine(b)}`));
+ L.push("");
+ L.push("CANTIDADES");L.push(HR);
+ D.qty.forEach(q=>L.push(`- ${q.q}: ${q.v}`));
+ L.push("");
+ L.push("DETALLE DE CONTROLES");L.push(HR);
+ S.forEach((s,i)=>{L.push(`${i+1}. ${s.t}`);s.items.forEach((it,j)=>L.push(`   [${st.r[`${i}-${j}`]||"Sin responder"}] ${it}`))});
+ L.push("");
+ L.push("Saludos,");
+ L.push(st.f.inspector||"");
+ L.push(`CHECK-CAI-001 · Enviado el ${stamp(new Date())}`);
+ return L.join("\n");
+}
+const report=reportMail;
+function update(save=true){
+ const st=collect(),k=stats(st);
+ $("barI").style.width=(k.total?k.done/k.total*100:0)+"%";
+ $("progT").textContent=`${k.done} de ${k.total} ítems`;
+ $("pctT").textContent=k.pct==null?"–":k.pct+"%";
+ $("nSi").textContent=k.si;$("nNo").textContent=k.no;$("nNa").textContent=k.na;$("nMalo").textContent=k.malo;
+ $("resC").className="card res "+(k.res==="CONFORME"?"r-ok":k.res==="NO CONFORME"?"r-bad":"r-pend");
+ const b=$("badge");
+ b.className="badge "+(k.res==="CONFORME"?"ok":k.res==="NO CONFORME"?"bad":"pend");
+ b.textContent=k.res==="INCOMPLETO"?`Faltan ${k.total-k.done} ítems por responder`:k.res==="CONFORME"?`Conforme · ${k.pct==null?"–":k.pct+"%"}`:`No conforme · detener y corregir`;
+ S.forEach((s,i)=>{let d=0;s.items.forEach((_,j)=>{const v=st.r[`${i}-${j}`];if(v)d++;$(`it-${i}-${j}`).classList.toggle("miss",!v&&shown)});$(`c${i}`).textContent=`${d}/${s.items.length}`;$(`c${i}`).classList.toggle("full",d===s.items.length)});
+ $("pendNote").innerHTML=k.done<k.total?`<span class="warn">Quedan ${k.total-k.done} ítems sin responder.</span> Puedes enviarlo igual; aparecerán como “sin responder”.`:"";
+ const subj=`${k.res} – Verificación en terreno ${st.f.sector||"CAI"} – ${st.ts||stamp(new Date())}`.replace(/\s+/g," ").trim();
+ $("mail").href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(reportMail(st,k))}`;
+ $("wa").href=`https://wa.me/?text=${encodeURIComponent(reportWA(st,k))}`;
+ if(save){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+}
+let shown=false;
+try{const raw=localStorage.getItem(KEY);if(raw)apply(JSON.parse(raw))}catch(e){}
+showTs();
+const touch=e=>{if(!ts&&e.target.closest&&e.target.closest("main")){ts=stamp(new Date());showTs()}update()};
+document.addEventListener("input",touch);
+document.addEventListener("change",touch);
+$("mail").addEventListener("click",()=>{shown=true;update(false)});
+$("wa").addEventListener("click",()=>{shown=true;update(false)});
+$("copy").addEventListener("click",async()=>{
+ msg("");
+ shown=true;const st=collect();update(false);
+ try{await navigator.clipboard.writeText(report(st,stats(st)));$("copyT").textContent="Informe copiado"}
+ catch(e){$("copyT").textContent="No se pudo copiar"}
+ setTimeout(()=>$("copyT").textContent="Copiar informe",2500);
+});
+
+const fileName=st=>`Verificacion_${(st.f.sector||"CAI").replace(/\s/g,"")}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
+const msg=t=>{$("msg").textContent=t};
+function buildPdf(st,k){
+ const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"mm",format:"a4"});
+ const W=210,M=14,BLUE=[0,138,216],DEEP=[0,107,168],INK=[46,52,56],MUT=[91,103,112],OR=[243,146,0],ORT=[255,241,221],ORX=[166,85,0],BT=[227,242,252],GT=[233,237,240],LN=[221,228,234];
+ d.setFillColor(...BLUE);d.rect(0,0,W,30,"F");
+
+ d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(15);d.text("Verificación de condiciones en terreno",M,14);
+ d.setFont("helvetica","normal");d.setFontSize(9);d.text("CHECK-CAI-001 · Centro de Acopio Integral · Inter Sea SpA",M,20.5);
+ const base={margin:{left:M,right:M,top:16,bottom:16},theme:"grid",styles:{fontSize:8.5,cellPadding:1.6,textColor:INK,lineColor:LN,lineWidth:.2}};
+ d.autoTable({...base,startY:38,columnStyles:{0:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:36},2:{fontStyle:"bold",fillColor:BT,textColor:DEEP,cellWidth:30}},
+  body:[["Fecha y hora","Inspección: "+(st.ts||"-"),"Generado",stamp(new Date())],["Turno",st.f.turno||"-","Sector",st.f.sector||"-"],["Procedimiento",st.f.proc||"-","Cliente",st.f.cliente||"-"],["Inspector",st.f.inspector||"-","Supervisor",st.f.supervisor||"-"]]});
+ let y=d.lastAutoTable.finalY+6;
+ const col=k.res==="CONFORME"?BLUE:k.res==="NO CONFORME"?OR:MUT;
+ d.setFillColor(...col);d.roundedRect(M,y,W-2*M,22,3,3,"F");
+ if(k.res==="NO CONFORME")d.setTextColor(...INK);else d.setTextColor(255,255,255);
+ d.setFont("helvetica","bold");d.setFontSize(14);d.text(`Resultado: ${k.res}${k.res==="NO CONFORME"?" – detener y corregir":""}`,M+5,y+9);
+ d.setFont("helvetica","normal");d.setFontSize(10);
+ d.text(`Cumplimiento ${k.pct==null?"–":k.pct+"%"}  ·  Sí ${k.si}  ·  No ${k.no}  ·  N/A ${k.na}  ·  Equipos en estado Malo ${k.malo}${k.done<k.total?`  ·  Sin responder ${k.total-k.done}`:""}`,M+5,y+17);
+ y+=28;
+ S.forEach((s,i)=>{
+  if(y>250){d.addPage();y=16}
+  const body=s.items.map((it,j)=>[it,st.r[`${i}-${j}`]||"Sin responder"]);
+  (s.qty||[]).forEach((q,j)=>body.push([q,st.n[`${i}-${j}`]||"-"]));
+  d.autoTable({...base,startY:y,head:[[`${i+1}. ${s.t}`,s.k==="eq"?"Estado":"Respuesta"]],body,
+   headStyles:{fillColor:BLUE,textColor:255,fontStyle:"bold",fontSize:10},columnStyles:{1:{cellWidth:34,halign:"center",fontStyle:"bold"}},
+   didParseCell:c=>{if(c.section!=="body"||c.column.index!==1)return;const v=c.cell.raw,st2=c.cell.styles;
+    if(v==="No"||v==="Malo"){st2.fillColor=ORT;st2.textColor=ORX}
+    else if(v==="Sí"||v==="Bueno"){st2.fillColor=BT;st2.textColor=DEEP}
+    else if(v==="Regular"){st2.fillColor=[253,239,204]}
+    else if(v==="N/A"||v==="Sin responder"){st2.fillColor=GT;st2.textColor=MUT}}});
+  y=d.lastAutoTable.finalY;
+  if(st.o[i]){const lines=d.splitTextToSize("Observaciones: "+st.o[i],W-2*M-4);const h=lines.length*4.2+4;
+   if(y+h>280){d.addPage();y=16}
+   d.setFillColor(...GT);d.rect(M,y,W-2*M,h,"F");d.setTextColor(...INK);d.setFont("helvetica","italic");d.setFontSize(9);d.text(lines,M+2,y+5.5);y+=h}
+  y+=5;
+ });
+ if(y>262){d.addPage();y=34}else y+=14;
+ d.setDrawColor(...MUT);d.setLineWidth(.3);d.line(M,y,M+75,y);d.line(W-M-75,y,W-M,y);
+ d.setTextColor(...MUT);d.setFont("helvetica","normal");d.setFontSize(9);
+ d.text("Realizó la inspección: "+(st.f.inspector||""),M,y+5);d.text("Supervisor responsable: "+(st.f.supervisor||""),W-M-75,y+5);
+ const n=d.getNumberOfPages();
+ for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);d.setTextColor(...MUT);d.text(`CHECK-CAI-001 · Página ${p} de ${n}`,W-M,291,{align:"right"})}
+ return d;
+}
+function makePdf(){
+ shown=true;update(false);
+ if(!window.jspdf||!window.jspdf.jsPDF){msg("El generador de PDF aún está cargando; intenta de nuevo en unos segundos.");return null}
+ const st=collect(),k=stats(st);
+ try{return{st,k,blob:buildPdf(st,k).output("blob"),name:fileName(st)}}catch(e){msg("No se pudo generar el PDF.");return null}
+}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$("share").addEventListener("click",async()=>{
+ const r=makePdf();if(!r)return;
+ const file=new File([r.blob],r.name,{type:"application/pdf"});
+ const D=digest(r.st);
+ const text=[`Verificación de condiciones en terreno – ${r.st.f.sector||"CAI"}`,`Fecha y hora: ${r.st.ts||"-"}`,`Resultado: ${resLine(r.k)}`,`Cumplimiento: ${r.k.pct==null?"–":r.k.pct+"%"} · Hallazgos: ${D.hall.length}`,"Detalle completo en el PDF adjunto."].join("\n");
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:r.name,text});msg("")}
+  catch(e){if(e&&e.name==="AbortError")return;download(r.blob,r.name);msg("No se pudo abrir el menú Compartir; se descargó el PDF para que lo adjuntes.")}
+ }else{download(r.blob,r.name);msg("Este dispositivo no permite compartir archivos desde el navegador; se descargó el PDF para que lo adjuntes.")}
+});
+$("pdf").addEventListener("click",()=>{const r=makePdf();if(r){download(r.blob,r.name);msg("PDF descargado: "+r.name)}});
+$("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
+$("dNo").addEventListener("click",()=>$("dlg").close());
+$("dYes").addEventListener("click",()=>{
+ try{localStorage.removeItem(KEY)}catch(e){}
+ document.querySelectorAll("input[type=radio]").forEach(r=>r.checked=false);
+ document.querySelectorAll("input[type=text],input[type=number],textarea,select").forEach(e=>e.value="");
+ ts="";showTs();shown=false;$("dlg").close();update();window.scrollTo({top:0,behavior:"smooth"});
+});
+update(false);
+}
+</script>
+<script>
+{
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=id=>document.getElementById(id);
+// Cards rise in as they scroll into view
+if(!calm&&"IntersectionObserver" in window){
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
+ document.querySelectorAll("main .card").forEach((c,i)=>{const r=c.getBoundingClientRect();if(r.top<innerHeight)return;c.classList.add("rv");io.observe(c)});
+}
+// Ripple on the answer buttons
+document.addEventListener("pointerdown",e=>{
+ if(calm)return;const s=e.target.closest&&e.target.closest(".seg span");if(!s)return;
+ const r=s.getBoundingClientRect(),d=document.createElement("i");d.className="rip";
+ d.style.left=(e.clientX-r.left)+"px";d.style.top=(e.clientY-r.top)+"px";s.appendChild(d);setTimeout(()=>d.remove(),600);
+});
+// Numbers bump when they change
+const bump=el=>{el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")};
+["nSi","nNo","nNa","nMalo","pctT"].forEach(id=>{const el=$(id);if(!el)return;let last=el.textContent;
+ new MutationObserver(()=>{if(el.textContent!==last){last=el.textContent;if(!calm)bump(el)}}).observe(el,{childList:true,characterData:true,subtree:true})});
+// Full bar + confetti when the inspection is complete and conforming
+function confetti(){
+ if(calm)return;const box=document.createElement("div");box.className="confetti";box.setAttribute("aria-hidden","true");
+ const C=["#008AD8","#2EC5F2","#00B37A","#F6C86B","#FFFFFF","#5CB8EE"];
+ for(let i=0;i<90;i++){const p=document.createElement("i");
+  p.style.left=Math.random()*100+"vw";p.style.background=C[i%C.length];
+  p.style.setProperty("--dx",(Math.random()*160-80)+"px");p.style.setProperty("--r",(Math.random()*900-450)+"deg");
+  p.style.setProperty("--t",(1.8+Math.random()*1.6)+"s");p.style.animationDelay=Math.random()*.4+"s";box.appendChild(p)}
+ document.body.appendChild(box);setTimeout(()=>box.remove(),4200);
+}
+const res=$("resC"),bar=$("barI").parentElement;let was=res.className;let ready=false;
+const sync=()=>{bar.classList.toggle("done",$("barI").style.width==="100%")};
+new MutationObserver(sync).observe($("barI"),{attributes:true,attributeFilter:["style"]});sync();
+new MutationObserver(()=>{const now=res.className;if(now===was)return;
+ if(ready&&now.includes("r-ok")&&!was.includes("r-ok"))confetti();
+ was=now}).observe(res,{attributes:true,attributeFilter:["class"]});
+setTimeout(()=>ready=true,300);
+}
+</script>
+</body>
+</html>
