@@ -64,16 +64,6 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(i
 .seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
 .tsbox{display:flex;align-items:center;min-height:48px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:16px;font-weight:600;color:var(--ink)}.tsbox.empty{color:var(--mut);font-weight:500;font-size:14px}
-.procs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.procs button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:88px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;cursor:pointer;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s}
-.procs button span{font-size:12px;font-weight:700;color:var(--blueT);letter-spacing:.02em}
-.procs button b{font-family:Outfit,Arial,sans-serif;font-size:18px;color:var(--ink)}
-.procs button small{font-size:13px;font-weight:400;color:var(--mut)}
-.procs button:active{transform:scale(.97)}
-.procs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);box-shadow:0 10px 24px -14px var(--blue);animation:pop .35s cubic-bezier(.2,.8,.2,1)}
-.procs button[aria-pressed=true] span,.procs button[aria-pressed=true] b,.procs button[aria-pressed=true] small{color:#fff}
-@media(hover:hover){.procs button[aria-pressed=false]:hover{border-color:var(--blue);background:var(--blueBg)}}
-@media(max-width:420px){.procs{grid-template-columns:minmax(0,1fr)}.procs button{min-height:70px}}
 .err{margin:12px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
 .shake{animation:shake .4s ease}
 
@@ -150,7 +140,6 @@ dialog .row{margin-top:16px}
 <label class="f">Transporte<input type="text" id="transporte" autocomplete="off" enterkeyhint="next" placeholder="Empresa de transporte"></label>
 <div class="f">Jornada<div class="seg" role="radiogroup" aria-label="Jornada"><label><input type="radio" name="jornada" value="Día"><span>Día</span></label><label><input type="radio" name="jornada" value="Noche"><span>Noche</span></label></div></div>
 <div class="f">Turno<div class="seg" role="radiogroup" aria-label="Turno"><label><input type="radio" name="turno" value="A"><span>A</span></label><label><input type="radio" name="turno" value="B"><span>B</span></label><label><input type="radio" name="turno" value="C"><span>C</span></label></div></div>
-<div class="f" role="group" aria-labelledby="procL"><span id="procL">¿Qué procedimiento vas a realizar?</span><div class="procs" id="procs"></div></div>
 <p class="err" id="e0" role="alert"></p>
 </section>
 
@@ -189,7 +178,6 @@ const P=[
  {k:"ck",t:"Checklist del tractocamión",short:"Checklist",lead:"Toma una foto del checklist del tractocamión, completo y firmado.",file:"Checklist"},
  {k:"fx",t:"Flexibles",short:"Flexibles",lead:"Toma una foto de los flexibles del equipo.",file:"Flexibles"}
 ];
-const PROCS=[["PTO-CAI-001","Recepción","Camión batea o rotainer"],["PTO-CAI-002","Despacho","Carga de rotainer con cargador frontal"],["PTO-CAI-003","Mezcla","Homogenizar lotes con cargador frontal"],["PTO-CAI-010","Harneo","Harnero y cargador frontal"],["PTO-CAI-015","Ceniza de soda","Maxisacos, pallets, encarpado y despacho"],["PGC-8618","Secado","Turbo calefactores y cargador frontal"]];
 const NAMES=["Datos","GD","Checklist","Flexibles","Enviar"];
 const KEY="control-gd-v1";
 const $=id=>document.getElementById(id);
@@ -215,11 +203,9 @@ $("photoSteps").innerHTML=P.map((p,i)=>`<section class="card step" data-k="${p.k
 </section>`).join("");
 
 const steps=[...document.querySelectorAll(".step")];
-$("procs").innerHTML=PROCS.map(([c,n,d])=>`<button type="button" data-proc="${c} ${n}" aria-pressed="false"><span>${c}</span><b>${n}</b><small>${d}</small></button>`).join("");
-function showProc(){document.querySelectorAll("[data-proc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.proc===st.proc)))}
 $("dots").innerHTML=NAMES.map((n,i)=>`<li><button type="button" data-go="${i}" aria-label="Paso ${i+1}: ${n}">${i+1}</button>${n}</li>`).join("");
 
-const BLANK=()=>({ts:"",nombre:"",transporte:"",jornada:"",turno:"",proc:"",ph:{},step:0});
+const BLANK=()=>({ts:"",nombre:"",transporte:"",jornada:"",turno:"",ph:{},step:0});
 const TXT=["nombre","transporte"],RAD=["jornada","turno"];
 let st=BLANK();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));return true}catch(e){return false}}
@@ -228,16 +214,16 @@ try{const raw=localStorage.getItem(KEY);if(raw)st={...BLANK(),...JSON.parse(raw)
 function fill(){
  TXT.forEach(n=>$(n).value=st[n]||"");showTs();
  RAD.forEach(n=>{document.querySelectorAll(`input[name=${n}]`).forEach(r=>r.checked=r.value===st[n])});
- showProc();P.forEach(p=>showPhoto(p.k));
+ P.forEach(p=>showPhoto(p.k));
 }
 function showTs(){const o=$("tsOut");o.textContent=st.ts?st.ts+" h":"Se registra al pasar al siguiente paso";o.classList.toggle("empty",!st.ts)}
 function showPhoto(k){
  const ph=st.ph[k];$(`box-${k}`).classList.toggle("has",!!ph);
  if(ph){$(`img-${k}`).src=ph.d;$(`ts-${k}`).textContent=ph.t}
 }
-const okData=()=>st.nombre.trim()&&st.transporte.trim()&&st.jornada&&st.turno&&st.proc;
+const okData=()=>st.nombre.trim()&&st.transporte.trim()&&st.jornada&&st.turno;
 function valid(i){
- if(i===0)return okData()?"":"Completa nombre, transporte, jornada, turno y procedimiento.";
+ if(i===0)return okData()?"":"Completa nombre, transporte, jornada y turno.";
  if(i>=1&&i<=3)return st.ph[P[i-1].k]?"":"Falta la foto para continuar.";
  return "";
 }
@@ -276,7 +262,6 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("click",e=>{
  const g=e.target.closest("[data-gal]");if(g)$(`gal-${g.dataset.gal}`).click();
- const pr=e.target.closest("[data-proc]");if(pr){st.proc=pr.dataset.proc;save();showProc();$("e0").textContent=""}
  const v=e.target.closest("[data-view]");if(v)openView(v.dataset.view);
 });
 
@@ -310,7 +295,7 @@ function openView(k){const ph=st.ph[k];if(!ph)return;$("view").dataset.k=k;$("vi
 $("vClose").addEventListener("click",()=>$("view").close());
 $("vRetake").addEventListener("click",()=>{const k=$("view").dataset.k;$("view").close();$(`cam-${k}`).click()});
 
-const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno],["Procedimiento",st.proc]];
+const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno]];
 function summary(){
  $("sumDl").innerHTML=rowsData(st.ts?st.ts+" h":"-").map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||"-")}</dd>`).join("");
  $("thumbs").innerHTML=P.map(p=>`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k]?st.ph[p.k].d:""}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`).join("");
@@ -351,7 +336,7 @@ function makePdf(){
 }
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const subject=()=>`Control GD, Checklist y Flexible – ${st.transporte} – ${st.ts}`;
-const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\nProcedimiento: ${st.proc||"-"}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
+const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
 // Browsers can only attach a file through the phone's share menu; there is no link that opens WhatsApp or mail with an attachment.
 // So both buttons open that menu with the PDF; where it is not available, they download the PDF and open WhatsApp or mail with the text.
 async function sendVia(app){
