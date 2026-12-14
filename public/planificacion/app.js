@@ -8,7 +8,6 @@ const STORE="planificacion-v2";
 // Generic stage names (no sites or ports): the dropdown offers these, plus "Otra" to type a name.
 const GEN=["Retiro de rotainers vacíos","Carga de rotainers","Entrega de rotainers llenos","Entrega de llenos contra nave",
  "Retiro de rotainers sucios","Limpieza de rotainers","Entrega de rotainers a puerto","Porteo","Certificación","Despacho","Recepción"];
-const NAMES=["Embarque","Etapas","Planificación","Costos"];
 const TL={2:["A","B"],3:["1ro","2do","3ro"]};
 const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 
@@ -104,36 +103,13 @@ function range(S){
  if(!a)return[];const n=Math.min(diff(a,b),400);return Array.from({length:n+1},(_,i)=>addD(a,i));
 }
 
-/* ---------- steps ---------- */
-$("dots").innerHTML=NAMES.map((n,i)=>`<li><button type="button" data-go="${i}" aria-label="Paso ${i+1}: ${n}">${i+1}</button>${n}</li>`).join("");
-const steps=[...document.querySelectorAll(".step")];
-function go(i,dir=1){
- st.step=i;save();
- steps.forEach((s,j)=>{s.classList.toggle("on",j===i);s.style.setProperty("--from",dir<0?"-40px":"40px")});
- document.querySelectorAll("#dots li").forEach((li,j)=>{li.classList.toggle("on",j===i);li.classList.toggle("done",j<i)});
- $("prev").disabled=i===0;$("nav").classList.toggle("last",i===steps.length-1);
- if(i===2)renderGrid();if(i===3)renderCosts();
- window.scrollTo({top:0,behavior:"instant"});
+/* ---------- live refresh: one page, everything recalculates as you type ---------- */
+let rq=0;
+function refresh(names){
+ // Grid and costs follow every keystroke; cost dropdowns are rebuilt only when stage names change.
+ cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{renderGrid();if(names)renderCosts();else calcCosts()});
 }
-function check(i){
- const E=[];
- if(i===0){if(!validDate(st.inicio))E.push("Falta la fecha de inicio.");if(!units().v)E.push("Indica los rotainers del embarque, o las toneladas y las toneladas por rotainer.")}
- if(i===1){
-  if(!st.et.length)E.push("Agrega al menos una etapa.");
-  st.et.forEach((e,k)=>{const nm=e.nombre.trim()||`Etapa ${k+1}`;
-   if(!e.nombre.trim())E.push(`Elige el nombre de la etapa ${k+1}.`);
-   if(!validDate(e.inicio))E.push(`${nm}: falta la fecha de inicio.`);
-   const s=schedule(e);if(s.short>0&&validDate(e.inicio))E.push(`${nm}: con esa capacidad no se alcanza la cantidad (faltan ${fmt(s.short)}).`)});
- }
- $("e"+i)&&($("e"+i).textContent=E.join(" "));
- return!E.length;
-}
-$("next").addEventListener("click",()=>{if(check(st.step))go(Math.min(st.step+1,3),1)});
-$("prev").addEventListener("click",()=>{if(st.step>0)go(st.step-1,-1)});
-$("dots").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const j=+b.dataset.go;
- if(j<=st.step){go(j,-1);return}for(let k=st.step;k<j;k++)if(!check(k)){go(k,1);check(k);return}go(j,1)});
-
-/* ---------- step 1: embarque ---------- */
+/* ---------- embarque ---------- */
 const EMB=["nombre","inicio","ton","tpu","uni"];
 function fillEmb(){
  EMB.forEach(k=>$(k).value=st[k]??"");$("actN").value=st.act.n||"";
@@ -148,16 +124,17 @@ function uniHint(){const u=units(),t=num(st.ton),p=num(st.tpu);
  $("uniH").textContent=num(st.uni)>0?(ok(t)&&ok(p)&&p>0?`Con ${fmt(t)} t ÷ ${fmt(p,1)} t serían ${fmt(Math.ceil(t/p))}. Bórralo para usar ese cálculo.`:""):(u.v?`Calculado: ${fmt(u.v)} rotainers.`:"")}
 document.querySelector('[data-k="emb"]').addEventListener("input",e=>{
  const t=e.target;
- if(t.dataset.a){const [k,f]=t.dataset.a.split(".");st.act[k][f]=t.value;save();return}
- if(t.id==="actN"){st.act.n=t.value;save();return}
+ if(t.dataset.a){const [k,f]=t.dataset.a.split(".");st.act[k][f]=t.value;save();refresh();return}
+ if(t.id==="actN"){st.act.n=t.value;save();refresh();return}
  if(t.id==="inicio"){
   // Moving the start moves every stage and the IN/OUT dates by the same number of days.
   if(validDate(st.inicio)&&validDate(t.value)){const dd=diff(st.inicio,t.value);
    if(dd){st.et.forEach(x=>{if(validDate(x.inicio))x.inicio=addD(x.inicio,dd)});
     ["A","B"].forEach(k=>["in","out"].forEach(f=>{if(validDate(st.act[k][f]))st.act[k][f]=addD(st.act[k][f],dd)}));
-    $("actRows").querySelectorAll("[data-a]").forEach(i=>{const [k,f]=i.dataset.a.split(".");i.value=st.act[k][f]??""})}}
+    $("actRows").querySelectorAll("[data-a]").forEach(i=>{const [k,f]=i.dataset.a.split(".");i.value=st.act[k][f]??""});
+    document.querySelectorAll(".et").forEach(b=>{const e=etById(b.dataset.id),i=b.querySelector('[data-f="inicio"]');if(e&&i)i.value=e.inicio})}}
  }
- if(EMB.includes(t.id)){st[t.id]=t.value;uniHint();save()}
+ if(EMB.includes(t.id)){st[t.id]=t.value;uniHint();save();st.et.forEach(sumEt);if(t.id==="uni"||t.id==="ton"||t.id==="tpu")st.et.forEach(e=>{const i=document.querySelector(`.et[data-id="${e.id}"] [data-f="cant"]`);if(i)i.placeholder=`${fmt(units().v)} (embarque)`});refresh()}
 });
 
 /* ---------- step 2: etapas ---------- */
@@ -183,6 +160,8 @@ function renderEt(){
   <label class="f">Proveedor <span class="hint">(opcional)</span><input type="text" data-f="prov" value="${esc(e.prov)}" placeholder="Ej.: JPC, Chalvire"></label>
   <p class="sum" data-sum></p></div>`).join("");
  st.et.forEach(sumEt);
+ $("e1").textContent=st.et.length?"":"Agrega al menos una etapa.";
+ refresh(true);
 }
 function sumEt(e){
  const box=document.querySelector(`.et[data-id="${e.id}"] [data-sum]`);if(!box)return;
@@ -197,7 +176,7 @@ $("etList").addEventListener("input",ev=>{
  const box=ev.target.closest(".et");if(!box)return;const e=etById(box.dataset.id);const t=ev.target;
  if(t.dataset.f)e[t.dataset.f]=t.value;
  if(t.dataset.cap!=null)e.cap[+t.dataset.cap]=t.value;
- save();sumEt(e);
+ save();sumEt(e);refresh(t.dataset.f==="nombre");
 });
 $("etList").addEventListener("change",ev=>{
  const t=ev.target;
@@ -267,12 +246,12 @@ $("grid").addEventListener("click",ev=>{
 $("cdOk").addEventListener("click",()=>{
  const v=num($("cdV").value);if(v!=null&&(isNaN(v)||v<0))return;
  CUR.e.ov=CUR.e.ov||{};CUR.e.ov[`${CUR.k}|${CUR.t}`]=v==null?0:Math.round(v);
- save();$("cellDlg").close();renderGrid();
+ save();$("cellDlg").close();renderGrid();sumEt(CUR.e);calcCosts();
 });
 $("cdV").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("cdOk").click()}});
-$("cdAuto").addEventListener("click",()=>{delete CUR.e.ov[`${CUR.k}|${CUR.t}`];save();$("cellDlg").close();renderGrid()});
+$("cdAuto").addEventListener("click",()=>{delete CUR.e.ov[`${CUR.k}|${CUR.t}`];save();$("cellDlg").close();renderGrid();sumEt(CUR.e);calcCosts()});
 $("cdNo").addEventListener("click",()=>$("cellDlg").close());
-$("resetOv").addEventListener("click",()=>{st.et.forEach(e=>e.ov={});save();renderGrid();$("m2").textContent="Se quitaron los cambios a mano: todo vuelve a calcularse por capacidad."});
+$("resetOv").addEventListener("click",()=>{st.et.forEach(e=>e.ov={});save();renderGrid();st.et.forEach(sumEt);calcCosts();$("m2").textContent="Se quitaron los cambios a mano: todo vuelve a calcularse por capacidad."});
 
 /* ---------- step 4: costos ---------- */
 function srcOpts(sel){
@@ -329,7 +308,7 @@ $("addCl").addEventListener("click",()=>{st.cl.push({id:nid(),con:"",q:"",tar:""
 ["usd","base","venta"].forEach(k=>$(k).addEventListener("input",()=>{st[k]=$(k).value;save();calcCosts()}));
 $("reset").addEventListener("click",()=>$("rstDlg").showModal());
 $("rdNo").addEventListener("click",()=>$("rstDlg").close());
-$("rdYes").addEventListener("click",()=>{st=sampleCosts(sample());save();$("rstDlg").close();fillEmb();renderEt();go(0,-1)});
+$("rdYes").addEventListener("click",()=>{st=sampleCosts(sample());save();$("rstDlg").close();fillEmb();renderEt();window.scrollTo({top:0})});
 
 /* ---------- Excel (.xlsx) ---------- */
 const xe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
@@ -431,4 +410,4 @@ function downloadXlsx(msgEl){
 $("xls2").addEventListener("click",()=>downloadXlsx("m2"));
 $("xls3").addEventListener("click",()=>downloadXlsx("m3"));
 
-fillEmb();renderEt();go(Math.min(st.step||0,3),1);
+fillEmb();renderEt();

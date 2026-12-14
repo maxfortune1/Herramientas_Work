@@ -13,14 +13,22 @@
  --gHead:light-dark(#1F4E79,#173B5C);--gCell:light-dark(#D6E9F8,#16303F);--gFill:light-dark(#9BDB8A,#2F6B3A)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
 h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
-main.wrap{max-width:1180px;overflow-x:clip}
+main.wrap{max-width:1500px;overflow-x:clip}
+/* One page: parameters on the left, plan and costs on the right, both update as you type. */
+.colL,.colR{min-width:0}
+@media(min-width:1100px){.layout{display:grid;grid-template-columns:minmax(380px,430px) minmax(0,1fr);gap:16px;align-items:start}.colR{position:sticky;top:0;max-height:100vh;overflow:auto;padding-bottom:16px;scrollbar-width:thin}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar .btn{min-height:44px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.flash{animation:fl .6s ease}@keyframes fl{from{background:color-mix(in srgb,var(--ok) 22%,transparent)}to{background:transparent}}
+
 .kpis{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important}
 .kpis b{font-size:18px!important}
 .plan .ttl td .tt{position:sticky;left:6px;display:inline-block}
-.step:not(.wide){max-width:680px;margin-left:auto;margin-right:auto}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -33,21 +41,8 @@ button,input,select{font:inherit;color:inherit}
 .top h1{font-size:clamp(22px,5.5vw,30px)}
 .top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
 
-.steps{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.steps ol{list-style:none;margin:0 auto;max-width:680px;padding:10px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:relative}
-.steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);text-align:center;position:relative}
-.steps li::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:-1}
-.steps li:first-child::before{display:none}
-.steps li.done::before,.steps li.on::before{background:var(--blue)}
-.steps button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;padding:0}
-.steps li.done button{background:var(--ok);border-color:var(--ok);color:#fff}
-.steps li.on button{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 20%,transparent)}
-.steps li.on{color:var(--blueT)}
-
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
-.step{display:none}
-.step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
-.step h2{font-size:21px;margin-bottom:4px}
+.card h2{font-size:21px;margin-bottom:4px}
 .lead{margin:0 0 16px;color:var(--mut);font-size:15px}
 h3.sub{font-size:17px;margin:18px 0 10px}
 
@@ -90,7 +85,9 @@ input[readonly]{color:var(--mut);background:transparent;border-style:dashed}
 .caps{display:grid;gap:8px}
 .caps.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .caps.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.act{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.act{display:grid;grid-template-columns:auto minmax(0,1.6fr) minmax(0,1fr);gap:8px;align-items:end}
+.act .sp{grid-column:2}
+.act b{grid-row:span 2;align-self:center;padding:0!important}
 .act b{padding-bottom:12px;font-family:Outfit,Arial,sans-serif}
 
 /* Planning grid: same structure as the Excel. */
@@ -134,18 +131,13 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;font-variant
 .res .main b{font-size:30px}
 .res .neg b{color:var(--or)}
 
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
-.nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-.nav.last #next{display:none}
-.nav.last .wrap{grid-template-columns:minmax(0,1fr)}
-#prev[disabled]{opacity:.4;pointer-events:none}
 
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
 dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h3{font-size:19px;margin-bottom:4px}
 dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
-@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cl-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.act{grid-template-columns:auto repeat(2,minmax(0,1fr))}.act .sp{grid-column:2/-1}.steps li{font-size:11px}}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cl-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="/assets/ui.css">
@@ -157,13 +149,13 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 <p>Etapas por turno · Proyección automática · Costos operativos · Excel</p>
 </div></header>
 
-<nav class="steps" aria-label="Pasos"><ol id="dots"></ol></nav>
-
 <main class="wrap">
+<div class="layout">
+<div class="colL">
 
-<section class="card step" data-k="emb" aria-labelledby="s0">
+<section class="card" data-k="emb" aria-labelledby="s0">
  <h2 id="s0">Datos del embarque</h2>
- <p class="lead">Con estos datos se calcula la cantidad de rotainers y la fecha de partida. Si cambias la fecha de inicio, todas las etapas se mueven juntas.</p>
+ <p class="lead">Si cambias la fecha de inicio, todas las etapas se mueven juntas.</p>
  <label class="f">Nombre del embarque<input type="text" id="nombre" placeholder="Ej.: Embarque 13k Glencore – Lady Litel"></label>
  <div class="g2">
   <label class="f">Fecha de inicio<input type="date" id="inicio"></label>
@@ -180,7 +172,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <p class="err" id="e0"></p>
 </section>
 
-<section class="card step" data-k="etapas" aria-labelledby="s1">
+<section class="card" data-k="etapas" aria-labelledby="s1">
  <h2 id="s1">Etapas</h2>
  <p class="lead">Cada etapa reparte su cantidad turno a turno según la capacidad, desde su fecha de inicio. El último turno se lleva lo que sobra.</p>
  <div id="etList"></div>
@@ -188,18 +180,20 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <p class="err" id="e1"></p>
 </section>
 
-<section class="card step wide" data-k="plan" aria-labelledby="s2">
- <h2 id="s2">Planificación</h2>
+</div>
+<div class="colR">
+<section class="card" data-k="plan" aria-labelledby="s2">
+ <div class="bar"><div><h2 id="s2">Planificación</h2><span class="live">Se actualiza mientras editas</span></div><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
  <p class="lead">Toca una celda para cambiar su valor a mano (por ejemplo, un primer día más lento). El resto de la etapa se reacomoda solo.</p>
  <div class="kpis" id="kpis"></div>
  <div class="gridwrap"><table class="plan" id="grid"></table></div>
  <div class="legend"><span><i style="background:var(--gFill)"></i>Planificado</span><span><i style="background:var(--gCell);box-shadow:inset 0 0 0 2px var(--or)"></i>Cambiado a mano</span><span><i style="background:var(--okBg)"></i>IN</span><span><i style="background:var(--orBg)"></i>OUT</span></div>
  <p class="err" id="e2"></p>
- <div class="row"><button class="btn" type="button" id="resetOv">Quitar cambios a mano</button><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
+ <div class="row" style="grid-template-columns:minmax(0,1fr)"><button class="btn" type="button" id="resetOv">Quitar cambios a mano</button></div>
  <p class="msg" id="m2" role="status"></p>
 </section>
 
-<section class="card step" data-k="costos" aria-labelledby="s3">
+<section class="card" data-k="costos" aria-labelledby="s3">
  <h2 id="s3">Costos operativos</h2>
  <p class="lead">Cantidad × tarifa. La cantidad puede ser fija o tomarse de la planificación (turnos, días o rotainers de una etapa), así se actualiza sola.</p>
  <div class="g2">
@@ -215,12 +209,10 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <p class="msg" id="m3" role="status"></p>
 </section>
 
+</div>
+</div>
 </main>
 
-<nav class="nav" id="nav" aria-label="Avanzar"><div class="wrap">
-<button class="btn" id="prev" type="button">← Atrás</button>
-<button class="btn pri" id="next" type="button">Siguiente →</button>
-</div></nav>
 
 <dialog id="cellDlg" aria-labelledby="cdT">
  <h3 id="cdT">Cambiar valor</h3>
