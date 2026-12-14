@@ -5,7 +5,7 @@ const sec=(t,s,items,o={})=>({t,s,k:o.k||"sn",items,qty:o.qty});
 const EQ=items=>sec("Equipos y maquinaria","Equipos",items,{k:"eq",qty:["Equipos operando en el área"]});
 const EPP=items=>sec("Elementos de protección personal","EPP",[...items,"EPP en buenas condiciones de operatividad"],{qty:["Trabajadores en la faena","Trabajadores sin EPP completo"]});
 const EPP_STD=["Casco de seguridad con barbiquejo","Lentes de seguridad claros u oscuros","Zapatos de seguridad","Guantes de cabritilla o nitrilo","Chaleco geólogo","Buzo de papel","Bloqueador solar","Respirador de medio rostro con filtros","Mascarilla desechable"];
-const PREV_STD=["Charla de seguridad de 5 minutos realizada","Análisis de riesgo del trabajo (ART) realizado y firmado","Check list de maquinarias realizado","Autorización del Supervisor para iniciar, con registro","Procedimiento difundido al personal (DS N°40, obligación de informar)"];
+const PREV_STD=["Charla de seguridad de 5 minutos realizada","Análisis de riesgo del trabajo (ART) realizado y firmado","Check list de maquinarias realizado","Autorización del Supervisor para iniciar, con registro","Procedimiento difundido al personal (DS N°44, deber de informar los riesgos)"];
 // §9 is the same in PTO-CAI-001, 002, 003 and 010.
 const MA_STD=extra=>sec("Medio ambiente y orden","Medio ambiente",[...extra,"Agua salada aplicada en caminos para evitar la polución","Sin derrames de combustible (si ocurre, se contiene según el procedimiento de emergencias ambientales)","Residuos peligrosos dispuestos en la bodega RESPEL","Agentes extintores disponibles","Residuos dispuestos en contenedores según su naturaleza","Área limpia y ordenada antes, durante y al término de la jornada"]);
 // §11 of 003 and 010 (cargador frontal en galpón).
