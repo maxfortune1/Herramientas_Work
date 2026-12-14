@@ -4,7 +4,9 @@
    shortfall to the guaranteed minimum. Exports a real .xlsx with formulas (built here, no libraries: CSP). */
 "use strict";
 const $=id=>document.getElementById(id);
-const STORE="edp-v1";
+// v2: starts blank for everyone (no example data); older saves are cleared.
+const STORE="edp-v2";
+try{localStorage.removeItem("edp-v1")}catch(e){}
 
 /* ---------- helpers ---------- */
 function num(s){
@@ -31,29 +33,6 @@ const EV=[["fa","FA"],["mt","MT"],["lti","LTI"],["hpi","HPI"],["nm","Near miss"]
 const RESP=[["mut","Mutualidad"],["f30","F30 - F30-1"],["gr","Gastos reembolsables"],["kpi","Cálculos KPI"],["rea","Cálculo reajuste"],["i3d","Informe 3D"]];
 const TOP=["edp","emi","desde","hasta","nom","tc","uf","ctto","oa","po","emp","rut","fis","adc","own","ini","fin","ton","min","reajEdp","ant","mIni","aden","reaj","multAc","multPer"];
 
-/* ---------- example: EDP N°4 Offgrade (Oct–Nov 2026) ---------- */
-function sample(){
- const i=(cod,des,un,src,q,pu)=>({id:nid(),cod,des,un,src,q,pu,g:"A"});
- return{edp:"4",emi:"2026-12-03",desde:"2026-10-14",hasta:"2026-11-18",nom:"Offgrade FY 2027",tc:"986,0689285714285",uf:"38.500",
-  ctto:"",oa:"",po:"",emp:"ULOG Soluciones Logisticas Integrales Ltda.",rut:"96.712.570-9",fis:"100",adc:"Daniel Coca",own:"Francisco Hernandez",
-  ini:"2026-10-14",fin:"2026-11-20",ton:"11.599,97",min:"13.445",
-  it:[i("A.1","Arriendo SET RT","SET","fix","1","100.000"),
-   i("A.2","Recepción bateas","TON","ton","","4,2"),
-   i("A.3","Mínimos recepción","TON","min","","4,2"),
-   i("A.4","Homogenización","TON","ton","","3,5"),
-   i("A.5","Humectación","TON","ton","","4,25"),
-   i("A.6","M3","M3","fix","336","17"),
-   i("A.7","Almacenaje","TON","ton","","4"),
-   i("A.8","Sellado","TURNO","fix","18","750"),
-   i("A.9","Despacho RT","TON","ton","","4,15"),
-   i("A.11","Transporte RT CAI-TPM","VIAJE","fix","446","520"),
-   i("A.14","Activación de embarque noviembre","EMB","fix","1","60.000"),
-   i("A.16","Almacenaje stock remanente – Ciclo 20.10 al 20.11.2026","TON","fix","120,05","4"),
-   i("A.17","Almacenaje 5° lote – Recepción parcial 08.11 al 12.11.2026","TON","fix","3.187,7","4")],
-  reajEdp:"0",ant:"0",mIni:"",aden:"0",reaj:"0",multAc:"0",multPer:"0",
-  kpi:{op:"100",mo:"80,09",eq:"95",he:"80,75",flp:"100",sig:"90",d3:"0",lab:"100"},
-  ev:{fa:"0",mt:"0",lti:"0",hpi:"0",nm:"0"},resp:{}};
-}
 // "Limpiar todo": everything blank except the contractor's own name and RUT.
 function blank(){
  const b={};TOP.forEach(k=>b[k]="");
@@ -63,7 +42,7 @@ function blank(){
 }
 let st;
 try{st=JSON.parse(localStorage.getItem(STORE)||"null")}catch(e){st=null}
-if(!st||!Array.isArray(st.it))st=sample();
+if(!st||!Array.isArray(st.it))st=blank();
 st.kpi=st.kpi||{};st.ev=st.ev||{};st.resp=st.resp||{};
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st))}catch(e){}};
 
@@ -206,13 +185,12 @@ $("addIt").addEventListener("click",()=>{
 /* ---------- clear / example ---------- */
 let rstMode="";
 function askReset(mode){rstMode=mode;
- $("rdT").textContent=mode==="clear"?"¿Limpiar todo?":"¿Cargar el ejemplo?";
- $("rdP").textContent=mode==="clear"?"Se borran los datos, las partidas, los montos y los indicadores en este equipo. Se conservan el nombre y RUT de la empresa contratista.":"Se reemplaza lo que tienes por el ejemplo del EDP N°4 Offgrade. Lo que ingresaste en este equipo se pierde.";
- $("rdYes").textContent=mode==="clear"?"Limpiar todo":"Cargar ejemplo";$("rstDlg").showModal()}
+ $("rdT").textContent="¿Limpiar todo?";
+ $("rdP").textContent="Se borran los datos, las partidas, los montos y los indicadores en este equipo. Se conservan el nombre y RUT de la empresa contratista.";
+ $("rdYes").textContent="Limpiar todo";$("rstDlg").showModal()}
 document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",()=>askReset("clear")));
-$("reset").addEventListener("click",()=>askReset("sample"));
 $("rdNo").addEventListener("click",()=>$("rstDlg").close());
-$("rdYes").addEventListener("click",()=>{st=rstMode==="clear"?blank():sample();save();$("rstDlg").close();$("mR").textContent="";fillTop();renderIt();window.scrollTo({top:0})});
+$("rdYes").addEventListener("click",()=>{st=blank();save();$("rstDlg").close();$("mR").textContent="";fillTop();renderIt();window.scrollTo({top:0})});
 
 /* ---------- copy summary ---------- */
 function summary(){const R=calc();
