@@ -180,6 +180,8 @@ function sumEt(e){
  const box=document.querySelector(`.et[data-id="${e.id}"] [data-sum]`);if(!box)return;
  const s=schedule(e);
  if(!validDate(e.inicio)){box.textContent="Indica la fecha de inicio.";box.className="sum";return}
+ if(!s.q){box.textContent="Indica la cantidad de la etapa o los viajes del embarque.";box.className="sum";return}
+ if(!s.done&&!s.short){box.textContent="Indica la capacidad por turno.";box.className="sum";return}
  box.className="sum"+(s.short>0?" bad":"");
  box.innerHTML=s.short>0?`<b>Faltan ${fmt(s.short)} de ${fmt(s.q)}</b>: sube la capacidad.`:
   `<b>${fmt(s.done)}</b> en <b>${s.turnos}</b> turno${s.turnos===1?"":"s"} · ${s.first?lbl(s.first):""} al ${s.last?lbl(s.last):""} (${s.dias} día${s.dias===1?"":"s"})${Object.keys(e.ov||{}).length?" · con cambios a mano":""}`;
@@ -319,9 +321,29 @@ $("clList").addEventListener("change",ev=>{const t=ev.target;if(t.tagName!=="SEL
 $("clList").addEventListener("click",ev=>{const b=ev.target.closest("[data-del]");if(!b)return;st.cl=st.cl.filter(x=>x.id!==b.dataset.del);save();renderCosts()});
 $("addCl").addEventListener("click",()=>{st.cl.push({id:nid(),con:"",q:"",tar:"",mon:"CLP",src:""});save();renderCosts();$("clList").lastElementChild.querySelector("input").focus()});
 ["usd","base","venta"].forEach(k=>$(k).addEventListener("input",()=>{st[k]=$(k).value;save();calcCosts()}));
-$("reset").addEventListener("click",()=>$("rstDlg").showModal());
+// "Limpiar todo" leaves an empty plan (one blank stage, no costs); "Cargar el ejemplo" brings back the Glencore shipment.
+function blank(){
+ const today=ISO(new Date());
+ return{nombre:"",inicio:today,ton:"",tpu:"",uni:"",
+  act:{n:"Activación de equipos",sys:"dn",r:{}},
+  et:[{id:nid(),nombre:"",prov:"",n:2,cap:["","",""],cant:"",inicio:today,ov:{}}],
+  usd:st&&st.usd?st.usd:"990",base:"",venta:"",cl:[]};
+}
+let rstMode="";
+function askReset(mode){
+ rstMode=mode;
+ $("rdT").textContent=mode==="clear"?"¿Limpiar todo?":"¿Cargar el ejemplo?";
+ $("rdP").textContent=mode==="clear"?"Se borran el embarque, las etapas, la activación de equipos y los costos en este equipo. Queda una planificación en blanco para empezar.":"Se reemplaza lo que tienes por el ejemplo del embarque Glencore. Lo que ingresaste en este equipo se pierde.";
+ $("rdYes").textContent=mode==="clear"?"Limpiar todo":"Cargar ejemplo";
+ $("rstDlg").showModal();
+}
+document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",()=>askReset("clear")));
+$("reset").addEventListener("click",()=>askReset("sample"));
 $("rdNo").addEventListener("click",()=>$("rstDlg").close());
-$("rdYes").addEventListener("click",()=>{st=sampleCosts(sample());save();$("rstDlg").close();fillEmb();renderEt();window.scrollTo({top:0})});
+$("rdYes").addEventListener("click",()=>{
+ st=rstMode==="clear"?blank():sampleCosts(sample());save();$("rstDlg").close();
+ $("m2").textContent="";$("m3").textContent="";fillEmb();renderEt();window.scrollTo({top:0});
+});
 
 /* ---------- Excel (.xlsx) ---------- */
 const xe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");

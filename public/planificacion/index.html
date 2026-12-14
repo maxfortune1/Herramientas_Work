@@ -154,7 +154,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 <div class="colL">
 
 <section class="card" data-k="emb" aria-labelledby="s0">
- <h2 id="s0">Datos del embarque</h2>
+ <div class="bar"><h2 id="s0">Datos del embarque</h2><button class="btn" type="button" data-clear>Limpiar todo</button></div>
  <p class="lead">Si cambias la fecha de inicio, todas las etapas se mueven juntas.</p>
  <label class="f">Nombre del embarque<input type="text" id="nombre" placeholder="Ej.: Embarque 13k Glencore – Lady Litel"></label>
  <div class="g2">
@@ -208,7 +208,8 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <h3 class="sub">Resultado</h3>
  <label class="f">Venta por viaje (CLP, opcional)<input type="text" id="venta" inputmode="decimal" placeholder="0"></label>
  <div class="res" id="res"></div>
- <div class="row"><button class="btn" type="button" id="reset">Empezar de nuevo</button><button class="btn xl" type="button" id="xls3">Descargar Excel</button></div>
+ <div class="row"><button class="btn" type="button" data-clear>Limpiar todo</button><button class="btn xl" type="button" id="xls3">Descargar Excel</button></div>
+ <button class="btn" type="button" id="reset" style="width:100%;margin-top:10px;border-style:dashed;color:var(--blueT)">Cargar el ejemplo del embarque Glencore</button>
  <p class="msg" id="m3" role="status"></p>
 </section>
 
@@ -226,9 +227,9 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 </dialog>
 
 <dialog id="rstDlg" aria-labelledby="rdT">
- <h3 id="rdT">¿Empezar de nuevo?</h3>
- <p>Se vuelve a la planificación de ejemplo y se pierden los datos ingresados en este equipo.</p>
- <div class="row"><button class="btn" type="button" id="rdNo">Cancelar</button><button class="btn pri" type="button" id="rdYes">Empezar de nuevo</button></div>
+ <h3 id="rdT"></h3>
+ <p id="rdP"></p>
+ <div class="row"><button class="btn" type="button" id="rdNo">Cancelar</button><button class="btn pri" type="button" id="rdYes"></button></div>
 </dialog>
 
 <script src="/planificacion/app.js"></script>
