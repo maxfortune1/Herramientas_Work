@@ -339,7 +339,7 @@ $("share").addEventListener("click",async()=>{
  const D=digest(r.st);
  const text=[`Checklist de procedimiento INTERSEA – ${r.st.f.sector||"CAI"}`,`Fecha y hora: ${r.st.ts||"-"}`,`Resultado: ${resLine(r.k)}`,`Cumplimiento: ${r.k.pct==null?"–":r.k.pct+"%"} · Hallazgos: ${D.hall.length}`,...(photos.length?[`Registro fotográfico: ${photos.length} foto${photos.length>1?"s":""}`]:[]),"Detalle completo en el PDF adjunto."].join("\n");
  if(navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file],title:r.name,text});msg("")}
+  try{let c=false;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(()=>{});c=true}}catch(e){}await navigator.share({files:[file],title:r.name});msg(c?"Listo. El resumen quedó copiado: pégalo en el mensaje para enviarlo junto al PDF.":"")}
   catch(e){if(e&&e.name==="AbortError")return;download(r.blob,r.name);msg("No se pudo abrir el menú Compartir; se descargó el PDF para que lo adjuntes.")}
  }else{download(r.blob,r.name);msg("Este dispositivo no permite compartir archivos desde el navegador; se descargó el PDF para que lo adjuntes.")}
 });

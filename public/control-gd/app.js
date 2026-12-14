@@ -170,12 +170,17 @@ const subject=()=>`Control GD, Checklist y Flexible – ${st.transporte} – ${s
 const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
 // Browsers can only attach a file through the phone's share menu; there is no link that opens WhatsApp or mail with an attachment.
 // So both buttons open that menu with the PDF; where it is not available, they download the PDF and open WhatsApp or mail with the text.
+// WhatsApp keeps only the text and drops the file when both are shared together (always on Android, sometimes on iPhone),
+// so for WhatsApp we share the PDF alone on every phone and copy the message to the clipboard to paste in the chat.
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return true}}catch(e){}return false}
 async function sendVia(app){
  const r=makePdf();if(!r)return;
  const file=new File([r.blob],r.name,{type:"application/pdf"});
- const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file],text:bodyText()};
+ const wa=app!=="mail";
+ const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file]};
  if(navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share(data);msg(app==="mail"?"Listo. Si no lo enviaste, vuelve a tocar Enviar por correo.":"Listo. Si no lo enviaste, vuelve a tocar Enviar por WhatsApp.");return}
+  const copied=wa&&copyText(bodyText());
+  try{await navigator.share(data);if(copied){msg("Listo. El resumen quedó copiado: pégalo en el chat de WhatsApp para enviarlo junto al PDF.");return}msg(app==="mail"?"Listo. Si no lo enviaste, vuelve a tocar Enviar por correo.":"Listo. Si no lo enviaste, vuelve a tocar Enviar por WhatsApp.");return}
   catch(e){if(e&&e.name==="AbortError"){msg("");return}}
  }
  download(r.blob,r.name);

@@ -190,12 +190,17 @@ const subject=()=>`Chequeo de camión ${st.patente} – ${st.empresa} – ${st.t
 const bodyText=()=>[`*Chequeo fotográfico de camión*`,`Inicio: ${st.ts}`,`Fotos tomadas por: ${st.nombre}${st.cargo?` (${st.cargo})`:""}`,`Patente: ${st.patente}${st.rampla?" / "+st.rampla:""}`,`Empresa: ${st.empresa}`,
  ...(st.conductor?[`Conductor: ${st.conductor}`]:[]),...(st.guia?[`Carga / guía: ${st.guia}`]:[]),
  `Fotos: ${allPhotos().length} (camión ${Object.keys(st.ph).length}, carga ${st.carga.length})`,...(st.obs.trim()?[``,`Observaciones: ${st.obs.trim()}`]:[]),``,`Se adjunta el PDF con todas las fotos selladas con fecha, hora y responsable.`].join("\n");
+// WhatsApp keeps only the text and drops the file when both are shared together (always on Android, sometimes on iPhone),
+// so for WhatsApp we share the PDF alone on every phone and copy the message to the clipboard to paste in the chat.
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return true}}catch(e){}return false}
 async function sendVia(app){
  const r=makePdf();if(!r)return;
  const file=new File([r.blob],r.name,{type:"application/pdf"});
- const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file],text:bodyText()};
+ const wa=app!=="mail";
+ const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file]};
  if(navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share(data);msg("Listo. Si no lo enviaste, vuelve a tocar el botón.");return}
+  const copied=wa&&copyText(bodyText());
+  try{await navigator.share(data);if(copied){msg("Listo. El resumen quedó copiado: pégalo en el chat de WhatsApp para enviarlo junto al PDF.");return}msg("Listo. Si no lo enviaste, vuelve a tocar el botón.");return}
   catch(e){if(e&&e.name==="AbortError"){msg("");return}}
  }
  download(r.blob,r.name);
