@@ -4,7 +4,9 @@
    Exports a real .xlsx built here (no libraries: the CSP only allows our own scripts). */
 "use strict";
 const $=id=>document.getElementById(id);
-const STORE="planificacion-v2";
+// v3: everyone starts again from the Glencore example (VERSION 2 of the Excel); older saves are cleared.
+const STORE="planificacion-v3";
+try{localStorage.removeItem("planificacion-v1");localStorage.removeItem("planificacion-v2")}catch(e){}
 // Generic stage names (no sites or ports): the dropdown offers these, plus "Otra" to type a name.
 const GEN=["Retiro de rotainers vacíos","Carga de rotainers","Entrega de rotainers llenos","Entrega de llenos contra nave",
  "Retiro de rotainers sucios","Limpieza de rotainers","Entrega de rotainers a puerto","Porteo","Certificación","Despacho","Recepción"];
