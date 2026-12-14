@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de carga</title>
+<meta name="description" content="Cálculos rápidos de carga: de wmt a dmt según la humedad, promedio por batea o rotainer y proyección del turno.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--ok:light-dark(#00875C,#3DDC9F);--band:light-dark(#008AD8,#0B4F7A)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:var(--band)}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.card h2{font-size:20px;margin-bottom:4px}
+.lead{margin:0 0 14px;color:var(--mut);font-size:14px}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+input[type=text],input[type=time]{width:100%;min-height:48px;font-size:18px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-variant-numeric:tabular-nums;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.unit{position:relative}
+.unit input{padding-right:52px}
+.g2.w{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.unit i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:14px;font-weight:600;color:var(--mut);pointer-events:none}
+.seg{display:flex;gap:8px;margin-bottom:14px}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s;text-align:center;line-height:1.2}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg span small{display:block;font-size:12px;font-weight:500;color:inherit;opacity:.75}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.hint{font-size:13px;font-weight:500;color:var(--mut)}
+
+/* Results: the big number is the answer, the small line says what it is. */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div.main{grid-column:1/-1}
+.res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:clamp(17px,5vw,21px);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--blueT);line-height:1.2}
+.res .main b{font-size:32px;white-space:normal}
+.res em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+.res.off div{background:var(--bg);border-color:var(--line)}
+.res.off b{color:var(--mut)}
+.note{margin:10px 0 0;font-size:14px;font-weight:600}.note:empty{display:none}
+.note.ok{color:var(--ok)}.note.bad{color:var(--or)}.note.mut{color:var(--mut);font-weight:500}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.mini{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;color:var(--blueT);cursor:pointer;white-space:nowrap}
+.tline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+@media(max-width:420px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3 .f:last-child{grid-column:1/-1}.res .main b{font-size:28px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input[type=time]{font-size:16px;padding:10px 8px 10px 12px}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Calculadora de carga</h1>
+<p>Húmedo a seco · Promedio por unidad · Proyección del turno</p>
+</div></header>
+
+<main class="wrap">
+
+<section class="card" aria-labelledby="t1">
+ <h2 id="t1">Húmedo a seco</h2>
+ <p class="lead">El peso seco (dmt) es el peso húmedo (wmt) menos el agua que trae la carga.</p>
+ <div class="seg" role="radiogroup" aria-label="Qué peso tienes">
+  <label><input type="radio" name="dir" value="w2d" checked><span>Tengo wmt</span></label>
+  <label><input type="radio" name="dir" value="d2w"><span>Tengo dmt</span></label>
+ </div>
+ <div class="g2 w">
+  <label class="f"><span id="pesoL">Peso húmedo</span><span class="unit"><input type="text" id="peso" inputmode="decimal" autocomplete="off" placeholder="0,00"><i id="pesoU">wmt</i></span></label>
+  <label class="f">Humedad<span class="unit"><input type="text" id="hum" inputmode="decimal" autocomplete="off" placeholder="0,0"><i>%</i></span></label>
+ </div>
+ <div class="res off" id="r1">
+  <div class="main"><small id="r1aL">Peso seco</small><b id="r1a">–</b></div>
+  <div><small>Agua</small><b id="r1b">–</b></div>
+  <div><small>Peso seco / húmedo</small><b id="r1c">–</b></div>
+ </div>
+ <p class="note mut" id="n1"></p>
+</section>
+
+<section class="card" aria-labelledby="t2">
+ <h2 id="t2">Lo que llevas del turno</h2>
+ <p class="lead">Ingresa cuántas unidades van y el peso total para ver el promedio. La proyección de abajo usa estos mismos datos.</p>
+ <div class="seg" role="radiogroup" aria-label="Tipo de unidad">
+  <label><input type="radio" name="tipo" value="bateas" checked><span>Bateas</span></label>
+  <label><input type="radio" name="tipo" value="rotainers"><span>Rotainers</span></label>
+ </div>
+ <div class="g2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <label class="f"><span id="cantL">Bateas</span><input type="text" id="cant" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+  <label class="f">Peso total<span class="unit"><input type="text" id="tot" inputmode="decimal" autocomplete="off" placeholder="0,00"><i>wmt</i></span></label>
+ </div>
+ <div class="res off" id="r2">
+  <div class="main"><small id="r2aL">Promedio por batea</small><b id="r2a">–</b></div>
+  <div><small>Promedio seco</small><b id="r2b">–</b><em id="r2bE">con la humedad de arriba</em></div>
+  <div><small>Total seco</small><b id="r2c">–</b></div>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="t3">
+ <h2 id="t3">Proyección del turno</h2>
+ <p class="lead">Al ritmo que llevas, cuánto se alcanza a mover hasta el fin del turno.</p>
+ <div class="seg" role="radiogroup" aria-label="Turno">
+  <label><input type="radio" name="turno" value="A"><span>Turno A<small>08:00–15:30</small></span></label>
+  <label><input type="radio" name="turno" value="B"><span>Turno B<small>15:30–23:00</small></span></label>
+  <label><input type="radio" name="turno" value="C"><span>Turno C<small>23:00–06:30</small></span></label>
+ </div>
+ <div class="g3">
+  <label class="f">Inicio<input type="time" id="ini"></label>
+  <label class="f">Fin<input type="time" id="fin"></label>
+  <div class="f"><label for="corte">Hora de corte</label><div class="tline"><input type="time" id="corte"><button class="mini" type="button" id="ahora">Ahora</button></div></div>
+ </div>
+ <label class="f"><span id="metaL">Meta del turno (opcional)</span><span class="unit"><input type="text" id="meta" inputmode="numeric" autocomplete="off" placeholder="0"><i id="metaU">bateas</i></span></label>
+ <div class="res off" id="r3">
+  <div class="main"><small>Proyección al fin del turno</small><b id="r3a">–</b><em id="r3aE"></em></div>
+  <div><small>Ritmo actual</small><b id="r3b">–</b><em id="r3bE"></em></div>
+  <div><small>Tiempo</small><b id="r3c">–</b><em id="r3cE"></em></div>
+ </div>
+ <p class="note" id="n3"></p>
+ <hr>
+ <div class="row">
+  <button class="btn" type="button" id="clear">Limpiar</button>
+  <button class="btn pri" type="button" id="copy">Copiar</button>
+ </div>
+ <p class="msg" id="msg" role="status"></p>
+</section>
+
+</main>
+<script src="/calculadora/app.js"></script>
+</body>
+</html>
