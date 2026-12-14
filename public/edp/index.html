@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado de pago (EDP)</title>
+<meta name="description" content="Arma el estado de pago: partidas con cantidad y precio, tipo de cambio, IVA y total a facturar, resumen del contrato e indicadores. Se calcula mientras escribes y se descarga en Excel.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. One page: inputs left, the EDP right. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;--okBg:light-dark(#DDF5EA,#123A2B);--band:light-dark(#008AD8,#0B4F7A);
+ --gHead:light-dark(#1F4E79,#173B5C);--gCell:light-dark(#EEF5FB,#16303F)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+main.wrap{max-width:1500px;overflow-x:clip}
+.colL,.colR{min-width:0}
+@media(min-width:1100px){.layout{display:grid;grid-template-columns:minmax(400px,450px) minmax(0,1fr);gap:16px;align-items:start}.colR{position:sticky;top:0;max-height:100vh;overflow:auto;padding-bottom:16px;scrollbar-width:thin}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar .btn{min-height:44px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:var(--band)}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.card h2{font-size:21px;margin-bottom:4px}
+.lead{margin:0 0 16px;color:var(--mut);font-size:15px}
+h3.sub{font-size:17px;margin:20px 0 10px}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+input[type=text],input[type=date],select{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-variant-numeric:tabular-nums}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+input[type=date]{padding:9px 8px;font-size:15px}
+input[readonly]{color:var(--mut);background:transparent;border-style:dashed}
+.hint{font-size:13px;font-weight:500;color:var(--mut)}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+details>summary{cursor:pointer;font-weight:700;font-family:Outfit,Arial,sans-serif;font-size:16px;color:var(--blueT);margin-bottom:12px;list-style-position:inside}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+.btn.add{border-style:dashed;color:var(--blueT);width:100%}
+.ib{width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.ib:hover{color:var(--or);border-color:var(--or)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.err{margin:10px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+
+/* One bordered block per line item. */
+.it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.it input[type=text],.it select{background:var(--card)}
+.it-h{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.it-h .cod{flex:none;width:76px;font-weight:700}
+.it-h .des{flex:1}
+.it .f{margin-bottom:8px}
+.it-f{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.it-f select{width:auto;min-height:38px;font-size:14px;padding:4px 8px}
+.it-f b{font-family:Outfit,Arial,sans-serif;font-size:18px;color:var(--blueT);font-variant-numeric:tabular-nums}
+.it-f b.no{color:var(--or);font-size:14px;font-family:Inter,Arial,sans-serif}
+.it.lk input[data-f=q]{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+
+/* Result tiles */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div.main{grid-column:1/-1;background:var(--gHead);border-color:var(--gHead)}
+.res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:19px;color:var(--blueT);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .main small{color:#CFE6F7}
+.res .main b{font-size:clamp(26px,4vw,34px);color:#fff}
+.son{margin:10px 0 0;font-size:14px;color:var(--mut)}
+.son b{color:var(--ink);font-weight:600}
+
+/* Tables (same structure as the Excel) */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.t th{background:var(--gHead);color:#fff;font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
+.t td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.t .n{text-align:right;white-space:nowrap}
+.t td.d{min-width:200px}
+.t tr.gr td{background:var(--gCell);font-weight:700}
+.t tr.tot td{background:var(--blueBg);font-weight:700;border-top:2px solid color-mix(in srgb,var(--blue) 40%,var(--line))}
+.t tr.big td{font-size:15px}
+.t td.lk{color:var(--ok);font-weight:600}
+.t td.no{color:var(--or);font-weight:600}
+#tIt{min-width:620px}
+
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.ind div{padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ind small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.ind b{font-family:Outfit,Arial,sans-serif;font-size:19px;font-variant-numeric:tabular-nums}
+.ind div.bad{background:var(--orBg);border-color:color-mix(in srgb,var(--or) 40%,var(--line))}
+.ind div.bad b{color:var(--or)}
+.chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-bottom:6px}
+.chk label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);min-height:36px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{font-size:19px;margin-bottom:4px}
+dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res b{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Estado de pago (EDP)</h1>
+<p>Partidas · Tipo de cambio · IVA y total a facturar · Indicadores · Excel</p>
+</div></header>
+
+<main class="wrap">
+<div class="layout">
+<div class="colL">
+
+<section class="card" aria-labelledby="s0">
+ <div class="bar"><h2 id="s0">Datos del EDP</h2><button class="btn" type="button" data-clear>Limpiar todo</button></div>
+ <div class="g2">
+  <label class="f">N° EDP<input type="text" data-k="edp" inputmode="numeric" placeholder="4"></label>
+  <label class="f">Fecha de emisión<input type="date" data-k="emi"></label>
+ </div>
+ <div class="g2">
+  <label class="f">Período desde<input type="date" data-k="desde"></label>
+  <label class="f">Período hasta<input type="date" data-k="hasta"></label>
+ </div>
+ <label class="f">Nombre del contrato<input type="text" data-k="nom" placeholder="Ej.: Offgrade FY 2027"></label>
+ <div class="g2">
+  <label class="f">Dólar (T/C en CLP)<input type="text" data-k="tc" inputmode="decimal" placeholder="986,07"></label>
+  <label class="f">Valor UF (CLP)<input type="text" data-k="uf" inputmode="decimal" placeholder="38.500"></label>
+ </div>
+ <details>
+  <summary>Contrato y firmantes</summary>
+  <div class="g3">
+   <label class="f">N° contrato<input type="text" data-k="ctto"></label>
+   <label class="f">N° OA<input type="text" data-k="oa"></label>
+   <label class="f">N° PO<input type="text" data-k="po"></label>
+  </div>
+  <label class="f">Empresa contratista<input type="text" data-k="emp"></label>
+  <div class="g2">
+   <label class="f">RUT<input type="text" data-k="rut"></label>
+   <label class="f">Avance físico (%)<input type="text" data-k="fis" inputmode="decimal" placeholder="100"></label>
+  </div>
+  <div class="g2">
+   <label class="f">ADC contratista<input type="text" data-k="adc"></label>
+   <label class="f">Contract owner<input type="text" data-k="own"></label>
+  </div>
+  <div class="g2">
+   <label class="f">Inicio del contrato<input type="date" data-k="ini"></label>
+   <label class="f">Término del contrato<input type="date" data-k="fin"></label>
+  </div>
+  <p class="hint" id="durH" style="margin:-6px 0 4px"></p>
+ </details>
+</section>
+
+<section class="card" aria-labelledby="s1">
+ <h2 id="s1">Toneladas del período</h2>
+ <p class="lead">Las partidas que marques como "Toneladas del período" o "Mínimos" toman estas cantidades solas.</p>
+ <div class="g2">
+  <label class="f">Toneladas recibidas<input type="text" data-k="ton" inputmode="decimal" placeholder="11.599,97"></label>
+  <label class="f">Mínimo garantizado (t)<input type="text" data-k="min" inputmode="decimal" placeholder="13.445"><span class="hint" id="minH"></span></label>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="s2">
+ <h2 id="s2">Partidas</h2>
+ <p class="lead">Cantidad × precio unitario en USD. Agrega, quita o cambia las que necesites.</p>
+ <div id="itList"></div>
+ <button class="btn add" type="button" id="addIt">+ Agregar partida</button>
+ <datalist id="unidades"><option value="TON"><option value="SET"><option value="M3"><option value="TURNO"><option value="VIAJE"><option value="EMB"><option value="DÍA"><option value="MES"><option value="HH"><option value="GL"><option value="UN"></datalist>
+</section>
+
+<section class="card" aria-labelledby="s3">
+ <h2 id="s3">Montos del contrato y multas</h2>
+ <p class="lead">En USD. Si dejas vacío el monto inicial, se usa el de este EDP.</p>
+ <div class="g2">
+  <label class="f">Reajuste de este EDP<input type="text" data-k="reajEdp" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Acumulado anterior<input type="text" data-k="ant" inputmode="decimal" placeholder="0"></label>
+ </div>
+ <div class="g3">
+  <label class="f">Monto inicial<input type="text" data-k="mIni" inputmode="decimal" placeholder="este EDP"></label>
+  <label class="f">Adendas<input type="text" data-k="aden" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Reajustes<input type="text" data-k="reaj" inputmode="decimal" placeholder="0"></label>
+ </div>
+ <div class="g2">
+  <label class="f">Multas acumuladas<input type="text" data-k="multAc" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Multa de este período<input type="text" data-k="multPer" inputmode="decimal" placeholder="0"></label>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="s4">
+ <h2 id="s4">Indicadores de gestión</h2>
+ <p class="lead">Cumplimientos en %, eventos en cantidad.</p>
+ <div class="g2">
+  <label class="f">KPI operacional<input type="text" data-kpi="op" inputmode="decimal"></label>
+  <label class="f">Mano de obra<input type="text" data-kpi="mo" inputmode="decimal"></label>
+  <label class="f">Equipos<input type="text" data-kpi="eq" inputmode="decimal"></label>
+  <label class="f">Herramientas<input type="text" data-kpi="he" inputmode="decimal"></label>
+  <label class="f">FLP<input type="text" data-kpi="flp" inputmode="decimal"></label>
+  <label class="f">SIGMEL<input type="text" data-kpi="sig" inputmode="decimal"></label>
+  <label class="f">3D<input type="text" data-kpi="d3" inputmode="decimal"></label>
+  <label class="f">Cumplimiento laboral<input type="text" data-kpi="lab" inputmode="decimal"></label>
+ </div>
+ <h3 class="sub" style="margin-top:6px">Eventos del período</h3>
+ <div class="g3">
+  <label class="f">FA<input type="text" data-ev="fa" inputmode="numeric" placeholder="0"></label>
+  <label class="f">MT<input type="text" data-ev="mt" inputmode="numeric" placeholder="0"></label>
+  <label class="f">LTI<input type="text" data-ev="lti" inputmode="numeric" placeholder="0"></label>
+  <label class="f">HPI<input type="text" data-ev="hpi" inputmode="numeric" placeholder="0"></label>
+  <label class="f">Near miss<input type="text" data-ev="nm" inputmode="numeric" placeholder="0"></label>
+ </div>
+ <h3 class="sub" style="margin-top:6px">Respaldos adjuntos</h3>
+ <div class="chk">
+  <label><input type="checkbox" data-resp="mut">Mutualidad</label>
+  <label><input type="checkbox" data-resp="f30">F30 - F30-1</label>
+  <label><input type="checkbox" data-resp="gr">Gastos reembolsables</label>
+  <label><input type="checkbox" data-resp="kpi">Cálculos KPI</label>
+  <label><input type="checkbox" data-resp="rea">Cálculo reajuste</label>
+  <label><input type="checkbox" data-resp="i3d">Informe 3D</label>
+ </div>
+</section>
+
+</div>
+<div class="colR">
+<section class="card" aria-labelledby="r0">
+ <div class="bar"><div><h2 id="r0">Estado de pago</h2><span class="live">Se calcula mientras escribes</span></div><button class="btn xl" type="button" id="xls1">Descargar Excel</button></div>
+ <div class="res" id="res"></div>
+ <p class="son" id="son"></p>
+ <p class="err" id="eR"></p>
+
+ <h3 class="sub">Avance itemizado</h3>
+ <div class="tw"><table class="t" id="tIt"></table></div>
+
+ <h3 class="sub">Resumen de montos</h3>
+ <div class="tw"><table class="t" id="tMon"></table></div>
+
+ <h3 class="sub">Resumen del contrato</h3>
+ <div class="tw"><table class="t" id="tCt"></table></div>
+
+ <h3 class="sub">Indicadores</h3>
+ <div class="ind" id="ind"></div>
+
+ <div class="row"><button class="btn" type="button" id="copy">Copiar resumen</button><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
+ <div class="row"><button class="btn" type="button" data-clear>Limpiar todo</button><button class="btn" type="button" id="reset" style="border-style:dashed;color:var(--blueT)">Cargar el ejemplo</button></div>
+ <p class="msg" id="mR" role="status"></p>
+</section>
+</div>
+</div>
+</main>
+
+<dialog id="rstDlg" aria-labelledby="rdT">
+ <h3 id="rdT"></h3>
+ <p id="rdP"></p>
+ <div class="row"><button class="btn" type="button" id="rdNo">Cancelar</button><button class="btn pri" type="button" id="rdYes"></button></div>
+</dialog>
+
+<script src="/edp/app.js"></script>
+</body>
+</html>
