@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificación de embarque</title>
+<meta name="description" content="Arma la planificación de un embarque por etapas y turnos a partir de unos pocos parámetros, agrega los costos operativos y descárgala en Excel.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. One step at a time. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;--okBg:light-dark(#DDF5EA,#123A2B);--band:light-dark(#008AD8,#0B4F7A);
+ --gHead:light-dark(#1F4E79,#173B5C);--gCell:light-dark(#D6E9F8,#16303F);--gFill:light-dark(#9BDB8A,#2F6B3A)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+main.wrap{max-width:1180px;overflow-x:clip}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important}
+.kpis b{font-size:18px!important}
+.plan .ttl td .tt{position:sticky;left:6px;display:inline-block}
+.step:not(.wide){max-width:680px;margin-left:auto;margin-right:auto}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(var(--from,40px))}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:var(--band)}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.steps{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.steps ol{list-style:none;margin:0 auto;max-width:680px;padding:10px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:relative}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);text-align:center;position:relative}
+.steps li::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:-1}
+.steps li:first-child::before{display:none}
+.steps li.done::before,.steps li.on::before{background:var(--blue)}
+.steps button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;padding:0}
+.steps li.done button{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.on button{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 20%,transparent)}
+.steps li.on{color:var(--blueT)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.step{display:none}
+.step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.step h2{font-size:21px;margin-bottom:4px}
+.lead{margin:0 0 16px;color:var(--mut);font-size:15px}
+h3.sub{font-size:17px;margin:18px 0 10px}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+input[type=text],input[type=date],select{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-variant-numeric:tabular-nums}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+input[type=date]{padding:9px 8px;font-size:15px}
+input[readonly]{color:var(--mut);background:transparent;border-style:dashed}
+.hint{font-size:13px;font-weight:500;color:var(--mut)}
+.seg{display:flex;gap:8px}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;text-align:center}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+.btn.add{border-style:dashed;color:var(--blueT);width:100%}
+.ib{width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.ib:hover{color:var(--or);border-color:var(--or)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.err{margin:10px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+
+/* Stage editor: one bordered block per stage. */
+.et{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--bg)}
+.et input[type=text],.et input[type=date],.et select{background:var(--card)}
+.et-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.et-h .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-family:Outfit,Arial,sans-serif;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.et-h select{font-weight:700;flex:1}
+.et .f{margin-bottom:10px}
+.et .sum{font-size:13px;color:var(--mut);margin:2px 0 0}
+.et .sum b{color:var(--ink)}
+.et .sum.bad b{color:var(--or)}
+.caps{display:grid;gap:8px}
+.caps.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.caps.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.act{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.act b{padding-bottom:12px;font-family:Outfit,Arial,sans-serif}
+
+/* Planning grid: same structure as the Excel. */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpis div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.kpis small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.kpis b{font-family:Outfit,Arial,sans-serif;font-size:20px;color:var(--blueT);font-variant-numeric:tabular-nums}
+.gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+table.plan{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;min-width:100%}
+.plan th,.plan td{padding:0 6px;height:26px;white-space:nowrap;border-right:1px solid color-mix(in srgb,var(--card) 70%,transparent);border-bottom:1px solid color-mix(in srgb,var(--card) 70%,transparent)}
+.plan .ttl td{background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:14px;height:32px;padding-top:6px;color:var(--ink)}
+.plan .ttl td span{font-family:Inter,Arial,sans-serif;font-weight:500;font-size:12px;color:var(--mut);margin-left:8px}
+.plan .hd th{background:var(--gHead);color:#fff;font-weight:600;text-align:left;min-width:58px}
+.plan .hd th.we{background:color-mix(in srgb,var(--gHead) 80%,#000)}
+.plan th.lbl,.plan td.lbl{position:sticky;left:0;z-index:1;min-width:92px;text-align:left}
+.plan td.lbl{background:var(--gCell);font-weight:700}
+.plan td.c{background:var(--gCell);text-align:right;cursor:pointer;min-width:58px}
+.plan td.c.v{background:var(--gFill);font-weight:700;color:light-dark(#173B12,#EAFBE6)}
+.plan td.c.ov{box-shadow:inset 0 0 0 2px var(--or)}
+.plan td.c:hover{outline:2px solid var(--blue);outline-offset:-2px}
+.plan td.c.in{background:var(--okBg);text-align:left;cursor:default}
+.plan td.c.out{background:var(--orBg);text-align:right;cursor:default}
+.plan td.tot{background:var(--gCell);font-weight:700;text-align:right;min-width:64px}
+.plan th.tot{text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+/* Costs */
+.cl{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.cl input[type=text],.cl select{background:var(--card)}
+.cl-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.cl-g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}
+.cl .f{margin-bottom:0}
+.cl .sub{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--mut)}
+.cl .sub b{color:var(--ink);font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div.main{grid-column:1/-1}
+.res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:22px;color:var(--blueT);font-variant-numeric:tabular-nums}
+.res .main b{font-size:30px}
+.res .neg b{color:var(--or)}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nav.last #next{display:none}
+.nav.last .wrap{grid-template-columns:minmax(0,1fr)}
+#prev[disabled]{opacity:.4;pointer-events:none}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{font-size:19px;margin-bottom:4px}
+dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cl-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.act{grid-template-columns:auto repeat(2,minmax(0,1fr))}.act .sp{grid-column:2/-1}.steps li{font-size:11px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Planificación de embarque</h1>
+<p>Etapas por turno · Proyección automática · Costos operativos · Excel</p>
+</div></header>
+
+<nav class="steps" aria-label="Pasos"><ol id="dots"></ol></nav>
+
+<main class="wrap">
+
+<section class="card step" data-k="emb" aria-labelledby="s0">
+ <h2 id="s0">Datos del embarque</h2>
+ <p class="lead">Con estos datos se calcula la cantidad de rotainers y la fecha de partida. Si cambias la fecha de inicio, todas las etapas se mueven juntas.</p>
+ <label class="f">Nombre del embarque<input type="text" id="nombre" placeholder="Ej.: Embarque 13k Glencore – Lady Litel"></label>
+ <div class="g2">
+  <label class="f">Fecha de inicio<input type="date" id="inicio"></label>
+  <label class="f">Toneladas del embarque<input type="text" id="ton" inputmode="decimal" placeholder="13.000"></label>
+ </div>
+ <div class="g2">
+  <label class="f">Toneladas por rotainer<input type="text" id="tpu" inputmode="decimal" placeholder="27"></label>
+  <label class="f">Rotainers del embarque<input type="text" id="uni" inputmode="numeric" placeholder="automático"><span class="hint" id="uniH"></span></label>
+ </div>
+ <h3 class="sub">Activación de equipos <span class="hint">(opcional)</span></h3>
+ <label class="f">Título<input type="text" id="actN" placeholder="Activación de equipos"></label>
+ <div class="act" id="actRows"></div>
+ <p class="hint" style="margin:8px 0 0">IN y OUT marcan los días en que el equipo entra y sale. Déjalos en blanco si no aplica.</p>
+ <p class="err" id="e0"></p>
+</section>
+
+<section class="card step" data-k="etapas" aria-labelledby="s1">
+ <h2 id="s1">Etapas</h2>
+ <p class="lead">Cada etapa reparte su cantidad turno a turno según la capacidad, desde su fecha de inicio. El último turno se lleva lo que sobra.</p>
+ <div id="etList"></div>
+ <button class="btn add" type="button" id="addEt">+ Agregar etapa</button>
+ <p class="err" id="e1"></p>
+</section>
+
+<section class="card step wide" data-k="plan" aria-labelledby="s2">
+ <h2 id="s2">Planificación</h2>
+ <p class="lead">Toca una celda para cambiar su valor a mano (por ejemplo, un primer día más lento). El resto de la etapa se reacomoda solo.</p>
+ <div class="kpis" id="kpis"></div>
+ <div class="gridwrap"><table class="plan" id="grid"></table></div>
+ <div class="legend"><span><i style="background:var(--gFill)"></i>Planificado</span><span><i style="background:var(--gCell);box-shadow:inset 0 0 0 2px var(--or)"></i>Cambiado a mano</span><span><i style="background:var(--okBg)"></i>IN</span><span><i style="background:var(--orBg)"></i>OUT</span></div>
+ <p class="err" id="e2"></p>
+ <div class="row"><button class="btn" type="button" id="resetOv">Quitar cambios a mano</button><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
+ <p class="msg" id="m2" role="status"></p>
+</section>
+
+<section class="card step" data-k="costos" aria-labelledby="s3">
+ <h2 id="s3">Costos operativos</h2>
+ <p class="lead">Cantidad × tarifa. La cantidad puede ser fija o tomarse de la planificación (turnos, días o rotainers de una etapa), así se actualiza sola.</p>
+ <div class="g2">
+  <label class="f">Dólar (CLP por USD)<input type="text" id="usd" inputmode="decimal" placeholder="990"></label>
+  <label class="f">Base para costo unitario<input type="text" id="base" inputmode="numeric" placeholder="rotainers del embarque"><span class="hint" id="baseH"></span></label>
+ </div>
+ <div id="clList"></div>
+ <button class="btn add" type="button" id="addCl">+ Agregar costo</button>
+ <h3 class="sub">Resultado</h3>
+ <label class="f">Venta por rotainer (CLP, opcional)<input type="text" id="venta" inputmode="decimal" placeholder="0"></label>
+ <div class="res" id="res"></div>
+ <div class="row"><button class="btn" type="button" id="reset">Empezar de nuevo</button><button class="btn xl" type="button" id="xls3">Descargar Excel</button></div>
+ <p class="msg" id="m3" role="status"></p>
+</section>
+
+</main>
+
+<nav class="nav" id="nav" aria-label="Avanzar"><div class="wrap">
+<button class="btn" id="prev" type="button">← Atrás</button>
+<button class="btn pri" id="next" type="button">Siguiente →</button>
+</div></nav>
+
+<dialog id="cellDlg" aria-labelledby="cdT">
+ <h3 id="cdT">Cambiar valor</h3>
+ <p id="cdP"></p>
+ <label class="f">Rotainers en este turno<input type="text" id="cdV" inputmode="numeric"></label>
+ <div class="row"><button class="btn" type="button" id="cdAuto">Volver a automático</button><button class="btn pri" type="button" id="cdOk">Guardar</button></div>
+ <button class="btn" type="button" id="cdNo" style="width:100%;margin-top:10px;border:0">Cancelar</button>
+</dialog>
+
+<dialog id="rstDlg" aria-labelledby="rdT">
+ <h3 id="rdT">¿Empezar de nuevo?</h3>
+ <p>Se vuelve a la planificación de ejemplo y se pierden los datos ingresados en este equipo.</p>
+ <div class="row"><button class="btn" type="button" id="rdNo">Cancelar</button><button class="btn pri" type="button" id="rdYes">Empezar de nuevo</button></div>
+</dialog>
+
+<script src="/planificacion/app.js"></script>
+</body>
+</html>
