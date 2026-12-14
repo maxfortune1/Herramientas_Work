@@ -9,6 +9,10 @@ const STORE="planificacion-v2";
 const GEN=["Retiro de rotainers vacíos","Carga de rotainers","Entrega de rotainers llenos","Entrega de llenos contra nave",
  "Retiro de rotainers sucios","Limpieza de rotainers","Entrega de rotainers a puerto","Porteo","Certificación","Despacho","Recepción"];
 const TL={2:["A","B"],3:["1ro","2do","3ro"]};
+// Equipment activation rows: by Día/Noche or by shift A, B and C.
+const ACT={dn:["Día","Noche"],abc:["A","B","C"]};
+const actKeys=()=>ACT[st.act.sys]||ACT.dn;
+const actRow=k=>{st.act.r=st.act.r||{};return st.act.r[k]||(st.act.r[k]={in:"",inD:"1",out:"",outD:"1"})};
 const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 
 /* ---------- helpers ---------- */
@@ -34,7 +38,7 @@ function sample(){
  const e=(nombre,prov,n,cap,cant,inicio,ov={})=>({id:nid(),nombre,prov,n,cap,cant,inicio,ov});
  return{
   step:0,nombre:"Embarque 13k Glencore – Lady Litel",inicio:"2026-11-18",ton:"13.000",tpu:"26,8",uni:"485",
-  act:{n:"Activación de equipos",A:{in:"2026-11-18",inD:"2",out:"2026-11-23",outD:"4"},B:{in:"2026-11-19",inD:"1",out:"2026-11-22",outD:"1"}},
+  act:{n:"Activación de equipos",sys:"dn",r:{"Día":{in:"2026-11-18",inD:"2",out:"2026-11-23",outD:"4"},"Noche":{in:"2026-11-19",inD:"1",out:"2026-11-22",outD:"1"}}},
   et:[
    e("Retiro de rotainers vacíos","",3,["90","90","90"],"450","2026-11-18",{"0|2":0}),
    e("Entrega de llenos contra nave","",3,["0","35","0"],"35","2026-11-27"),
@@ -59,6 +63,8 @@ function sampleCosts(s){
 let st;
 try{st=JSON.parse(localStorage.getItem(STORE)||"null")}catch(e){st=null}
 if(!st||!Array.isArray(st.et))st=sampleCosts(sample());
+// Older saves had fixed rows A and B: they become Día and Noche.
+if(st.act&&!st.act.r){st.act.r={"Día":st.act.A||{},"Noche":st.act.B||{}};st.act.sys="dn";delete st.act.A;delete st.act.B}
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st))}catch(e){}};
 
 /* ---------- plan math ---------- */
@@ -99,7 +105,7 @@ function actDates(r){
 function range(S){
  let a=null,b=null;const see=x=>{if(!x)return;if(!a||x<a)a=x;if(!b||x>b)b=x};
  st.et.forEach((e,i)=>{if(S[i].days.length){see(e.inicio);see(addD(e.inicio,S[i].days.length-1))}});
- ["A","B"].forEach(k=>Object.keys(actDates(st.act[k])).forEach(see));
+ actKeys().forEach(k=>Object.keys(actDates(actRow(k))).forEach(see));
  if(!a)return[];const n=Math.min(diff(a,b),400);return Array.from({length:n+1},(_,i)=>addD(a,i));
 }
 
@@ -113,7 +119,8 @@ function refresh(names){
 const EMB=["nombre","inicio","ton","tpu","uni"];
 function fillEmb(){
  EMB.forEach(k=>$(k).value=st[k]??"");$("actN").value=st.act.n||"";
- $("actRows").innerHTML=["A","B"].map(k=>{const r=st.act[k];return `<b>${k}</b>
+ const sys=st.act.sys in ACT?st.act.sys:"dn";document.querySelectorAll('input[name="actSys"]').forEach(r=>r.checked=r.value===sys);
+ $("actRows").innerHTML=actKeys().map(k=>{const r=actRow(k);return `<b>${k}</b>
   <label class="f" style="margin:0">IN desde<input type="date" data-a="${k}.in" value="${esc(r.in)}"></label>
   <label class="f" style="margin:0">Días IN<input type="text" inputmode="numeric" data-a="${k}.inD" value="${esc(r.inD)}"></label>
   <label class="f sp" style="margin:0">OUT desde<input type="date" data-a="${k}.out" value="${esc(r.out)}"></label>
@@ -121,17 +128,21 @@ function fillEmb(){
  uniHint();
 }
 function uniHint(){const u=units(),t=num(st.ton),p=num(st.tpu);
- $("uniH").textContent=num(st.uni)>0?(ok(t)&&ok(p)&&p>0?`Con ${fmt(t)} t ÷ ${fmt(p,1)} t serían ${fmt(Math.ceil(t/p))}. Bórralo para usar ese cálculo.`:""):(u.v?`Calculado: ${fmt(u.v)} rotainers.`:"")}
+ $("uniH").textContent=num(st.uni)>0?(ok(t)&&ok(p)&&p>0?`Con ${fmt(t)} t ÷ ${fmt(p,1)} t serían ${fmt(Math.ceil(t/p))}. Bórralo para usar ese cálculo.`:""):(u.v?`Calculado: ${fmt(u.v)} viajes.`:"")}
+document.querySelector('[data-k="emb"]').addEventListener("change",e=>{
+ const t=e.target;if(t.name!=="actSys")return;
+ st.act.sys=t.value;save();fillEmb();refresh();
+});
 document.querySelector('[data-k="emb"]').addEventListener("input",e=>{
  const t=e.target;
- if(t.dataset.a){const [k,f]=t.dataset.a.split(".");st.act[k][f]=t.value;save();refresh();return}
+ if(t.dataset.a){const [k,f]=t.dataset.a.split(".");actRow(k)[f]=t.value;save();refresh();return}
  if(t.id==="actN"){st.act.n=t.value;save();refresh();return}
  if(t.id==="inicio"){
   // Moving the start moves every stage and the IN/OUT dates by the same number of days.
   if(validDate(st.inicio)&&validDate(t.value)){const dd=diff(st.inicio,t.value);
    if(dd){st.et.forEach(x=>{if(validDate(x.inicio))x.inicio=addD(x.inicio,dd)});
-    ["A","B"].forEach(k=>["in","out"].forEach(f=>{if(validDate(st.act[k][f]))st.act[k][f]=addD(st.act[k][f],dd)}));
-    $("actRows").querySelectorAll("[data-a]").forEach(i=>{const [k,f]=i.dataset.a.split(".");i.value=st.act[k][f]??""});
+    Object.values(st.act.r||{}).forEach(r=>["in","out"].forEach(f=>{if(validDate(r[f]))r[f]=addD(r[f],dd)}));
+    $("actRows").querySelectorAll("[data-a]").forEach(i=>{const [k,f]=i.dataset.a.split(".");i.value=actRow(k)[f]??""});
     document.querySelectorAll(".et").forEach(b=>{const e=etById(b.dataset.id),i=b.querySelector('[data-f="inicio"]');if(e&&i)i.value=e.inicio})}}
  }
  if(EMB.includes(t.id)){st[t.id]=t.value;uniHint();save();st.et.forEach(sumEt);if(t.id==="uni"||t.id==="ton"||t.id==="tpu")st.et.forEach(e=>{const i=document.querySelector(`.et[data-id="${e.id}"] [data-f="cant"]`);if(i)i.placeholder=`${fmt(units().v)} (embarque)`});refresh()}
@@ -204,7 +215,7 @@ function renderGrid(){
  const S=st.et.map(schedule),days=range(S);
  const u=units().v,tot=S.reduce((a,s)=>a+s.done,0);
  const first=days[0],last=days[days.length-1];
- $("kpis").innerHTML=`<div><small>Rotainers del embarque</small><b>${fmt(u)}</b></div>
+ $("kpis").innerHTML=`<div><small>Viajes del embarque</small><b>${fmt(u)}</b></div>
   <div><small>Toneladas</small><b>${ok(num(st.ton))?fmt(num(st.ton)):"–"}</b></div>
   <div><small>Desde</small><b>${first?lbl(first):"–"}</b></div><div><small>Hasta</small><b>${last?lbl(last):"–"}</b></div>
   <div><small>Duración</small><b>${days.length} días</b></div>`;
@@ -214,10 +225,10 @@ function renderGrid(){
  const W=new Set(days.filter(d=>{const w=D(d).getDay();return w===0||w===6}));
  const head=`<tr class="hd"><th class="lbl">Turno/Fecha</th>${days.map(d=>`<th class="${W.has(d)?"we":""}">${lbl(d)}</th>`).join("")}<th class="tot">Total</th></tr>`;
  const span=days.length+2;let h="";
- const A=["A","B"].map(k=>actDates(st.act[k]));
+ const AK=actKeys(),A=AK.map(k=>actDates(actRow(k)));
  if(A.some(a=>Object.keys(a).length)){
   h+=`<tr class="ttl"><td colspan="${span}"><div class="tt">${esc(st.act.n||"Activación de equipos")}</div></td></tr>`+head;
-  ["A","B"].forEach((k,i)=>{h+=`<tr><td class="lbl">${k}</td>${days.map(d=>{const v=A[i][d];return v?`<td class="c ${v==="IN"?"in":"out"}">${v}</td>`:`<td class="c" style="cursor:default"></td>`}).join("")}<td class="tot"></td></tr>`});
+  AK.forEach((k,i)=>{h+=`<tr><td class="lbl">${k}</td>${days.map(d=>{const v=A[i][d];return v?`<td class="c ${v==="IN"?"in":"out"}">${v}</td>`:`<td class="c" style="cursor:default"></td>`}).join("")}<td class="tot"></td></tr>`});
  }
  st.et.forEach((e,i)=>{
   const s=S[i];const off=validDate(e.inicio)?diff(days[0],e.inicio):0;
@@ -257,7 +268,7 @@ $("resetOv").addEventListener("click",()=>{st.et.forEach(e=>e.ov={});save();rend
 function srcOpts(sel){
  const o=[`<option value="">Cantidad fija</option>`];
  st.et.forEach(e=>{const n=esc(e.nombre||"Etapa");
-  [["uni","Rotainers"],["tur","Turnos"],["dia","Días"]].forEach(([k,t])=>o.push(`<option value="${k}:${e.id}" ${sel===k+":"+e.id?"selected":""}>${t} de ${n}</option>`))});
+  [["uni","Viajes"],["tur","Turnos"],["dia","Días"]].forEach(([k,t])=>o.push(`<option value="${k}:${e.id}" ${sel===k+":"+e.id?"selected":""}>${t} de ${n}</option>`))});
  return o.join("");
 }
 function qOf(c){
@@ -286,13 +297,13 @@ function calcCosts(){
   box.querySelector("[data-qx]").textContent=ok(q)&&ok(num(c.tar))?`${fmt(q,q%1?2:0)} × ${c.mon==="USD"?"US$ ":"$"}${fmt(num(c.tar),num(c.tar)%1?2:0)}${c.mon==="USD"?` × ${fmt(num(st.usd)||0)}`:""}`:"";
   box.querySelector("[data-sub]").textContent=v!=null?"$"+fmt(v):"–"});
  const u=units().v,b=num(st.base),base=ok(b)&&b>0?b:u,ton=num(st.ton),vta=num(st.venta);
- $("baseH").textContent=ok(b)&&b>0?"":`Se usa ${fmt(u)} (rotainers del embarque).`;
+ $("baseH").textContent=ok(b)&&b>0?"":`Se usa ${fmt(u)} (viajes del embarque).`;
  const per=base?tot/base:null;
  let h=`<div class="main"><small>Costo operativo total</small><b>$${fmt(tot)}</b></div>
-  <div><small>Costo por unidad (÷ ${fmt(base)})</small><b>${per!=null?"$"+fmt(per):"–"}</b></div>
+  <div><small>Costo por viaje (÷ ${fmt(base)})</small><b>${per!=null?"$"+fmt(per):"–"}</b></div>
   <div><small>Costo por tonelada</small><b>${ok(ton)&&ton>0?"$"+fmt(tot/ton):"–"}</b></div>`;
  if(ok(vta)&&vta>0&&per!=null){const m=vta-per;
-  h+=`<div class="${m<0?"neg":""}"><small>Margen por unidad</small><b>$${fmt(m)}</b></div>
+  h+=`<div class="${m<0?"neg":""}"><small>Margen por viaje</small><b>$${fmt(m)}</b></div>
    <div class="${m<0?"neg":""}"><small>Margen total</small><b>$${fmt(m*base)}</b></div>
    <div class="${m<0?"neg":""}"><small>Margen %</small><b>${fmt(m/vta*100,1)} %</b></div>`;}
  $("res").innerHTML=h;
@@ -350,9 +361,9 @@ function planRows(){
  const head=[{v:"Turno/Fecha",s:2},...days.map(d=>({v:lbl(d),s:2})),{v:"Total",s:2}];
  const title=t=>{rows.push([{v:t,s:1}]);merges.push(`A${rows.length}:${colL(span-1)}${rows.length}`)};
  rows.push([{v:st.nombre||"Planificación de embarque",s:10}]);rows.push([]);
- const A=["A","B"].map(k=>actDates(st.act[k]));
+ const AK=actKeys(),A=AK.map(k=>actDates(actRow(k)));
  if(A.some(a=>Object.keys(a).length)){title(st.act.n||"Activación de equipos");rows.push(head);
-  ["A","B"].forEach((k,i)=>rows.push([{v:k,s:3},...days.map(d=>A[i][d]?{v:A[i][d],s:A[i][d]==="IN"?6:7}:{v:"",s:4}),{v:"",s:4}]))}
+  AK.forEach((k,i)=>rows.push([{v:k,s:3},...days.map(d=>A[i][d]?{v:A[i][d],s:A[i][d]==="IN"?6:7}:{v:"",s:4}),{v:"",s:4}]))}
  st.et.forEach((e,i)=>{const s=S[i],off=diff(days[0],e.inicio);
   title((e.nombre||"Etapa "+(i+1))+(e.prov?` (${e.prov})`:""));rows.push(head);
   TL[e.n].forEach((t,ti)=>{let tt=0;const r=[{v:t,s:3},...days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k][ti]:0;tt+=v;return v?{v,s:5}:{v:"",s:4}})];
@@ -363,15 +374,15 @@ function costRows(){
  const R=calcCosts();const rows=[[{v:"Costos operativos – "+(st.nombre||""),s:10}],[],
   [{v:"Concepto",s:2},{v:"Cantidad de",s:2},{v:"Q",s:2},{v:"Tarifa",s:2},{v:"Moneda",s:2},{v:"Costo CLP",s:2}]];
  st.cl.forEach(c=>{const q=qOf(c),t=num(c.tar),v=lineCost(c);let src="Fija";
-  if(c.src){const [k,id]=c.src.split(":");const e=etById(id);src=`${{uni:"Rotainers",tur:"Turnos",dia:"Días"}[k]} de ${e?e.nombre:"?"}`}
+  if(c.src){const [k,id]=c.src.split(":");const e=etById(id);src=`${{uni:"Viajes",tur:"Turnos",dia:"Días"}[k]} de ${e?e.nombre:"?"}`}
   rows.push([c.con,src,ok(q)?{v:q,s:8}:"",ok(t)?{v:t,s:8}:"",c.mon,v!=null?{v:Math.round(v),s:12}:""])});
  rows.push([]);rows.push([{v:"Total",s:10},"","","","",{v:Math.round(R.tot),s:13}]);
  if(st.cl.some(c=>c.mon==="USD"))rows.push(["Dólar (CLP por USD)","","","","",{v:num(st.usd)||0,s:8}]);
- rows.push(["Base para costo unitario","","","","",{v:R.base,s:8}]);
- if(R.per!=null)rows.push([{v:"Costo por unidad",s:10},"","","","",{v:Math.round(R.per),s:13}]);
+ rows.push(["Base para costo por viaje","","","","",{v:R.base,s:8}]);
+ if(R.per!=null)rows.push([{v:"Costo por viaje",s:10},"","","","",{v:Math.round(R.per),s:13}]);
  if(ok(R.ton)&&R.ton>0)rows.push(["Costo por tonelada","","","","",{v:Math.round(R.tot/R.ton),s:12}]);
  if(ok(R.vta)&&R.vta>0&&R.per!=null){const m=R.vta-R.per;
-  rows.push(["Venta por unidad","","","","",{v:Math.round(R.vta),s:12}],[{v:"Margen por unidad",s:10},"","","","",{v:Math.round(m),s:13}],["Margen total","","","","",{v:Math.round(m*R.base),s:12}])}
+  rows.push(["Venta por viaje","","","","",{v:Math.round(R.vta),s:12}],[{v:"Margen por viaje",s:10},"","","","",{v:Math.round(m),s:13}],["Margen total","","","","",{v:Math.round(m*R.base),s:12}])}
  return{rows,widths:[30,30,10,14,9,16]};
 }
 // Minimal ZIP (stored, no compression) for the .xlsx package.

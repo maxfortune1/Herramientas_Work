@@ -162,11 +162,14 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
   <label class="f">Toneladas del embarque<input type="text" id="ton" inputmode="decimal" placeholder="13.000"></label>
  </div>
  <div class="g2">
-  <label class="f">Toneladas por rotainer<input type="text" id="tpu" inputmode="decimal" placeholder="27"></label>
-  <label class="f">Rotainers del embarque<input type="text" id="uni" inputmode="numeric" placeholder="automático"><span class="hint" id="uniH"></span></label>
+  <label class="f">Toneladas por viaje<input type="text" id="tpu" inputmode="decimal" placeholder="27"></label>
+  <label class="f">Viajes del embarque<input type="text" id="uni" inputmode="numeric" placeholder="automático"><span class="hint" id="uniH"></span></label>
  </div>
  <h3 class="sub">Activación de equipos <span class="hint">(opcional)</span></h3>
  <label class="f">Título<input type="text" id="actN" placeholder="Activación de equipos"></label>
+ <div class="f">Turnos<div class="seg" role="radiogroup" aria-label="Turnos de la activación">
+  <label><input type="radio" name="actSys" value="dn" checked><span>Día y Noche</span></label>
+  <label><input type="radio" name="actSys" value="abc"><span>A, B y C</span></label></div></div>
  <div class="act" id="actRows"></div>
  <p class="hint" style="margin:8px 0 0">IN y OUT marcan los días en que el equipo entra y sale. Déjalos en blanco si no aplica.</p>
  <p class="err" id="e0"></p>
@@ -195,15 +198,15 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 
 <section class="card" data-k="costos" aria-labelledby="s3">
  <h2 id="s3">Costos operativos</h2>
- <p class="lead">Cantidad × tarifa. La cantidad puede ser fija o tomarse de la planificación (turnos, días o rotainers de una etapa), así se actualiza sola.</p>
+ <p class="lead">Cantidad × tarifa. La cantidad puede ser fija o tomarse de la planificación (turnos, días o viajes de una etapa), así se actualiza sola.</p>
  <div class="g2">
   <label class="f">Dólar (CLP por USD)<input type="text" id="usd" inputmode="decimal" placeholder="990"></label>
-  <label class="f">Base para costo unitario<input type="text" id="base" inputmode="numeric" placeholder="rotainers del embarque"><span class="hint" id="baseH"></span></label>
+  <label class="f">Base para costo por viaje<input type="text" id="base" inputmode="numeric" placeholder="viajes del embarque"><span class="hint" id="baseH"></span></label>
  </div>
  <div id="clList"></div>
  <button class="btn add" type="button" id="addCl">+ Agregar costo</button>
  <h3 class="sub">Resultado</h3>
- <label class="f">Venta por rotainer (CLP, opcional)<input type="text" id="venta" inputmode="decimal" placeholder="0"></label>
+ <label class="f">Venta por viaje (CLP, opcional)<input type="text" id="venta" inputmode="decimal" placeholder="0"></label>
  <div class="res" id="res"></div>
  <div class="row"><button class="btn" type="button" id="reset">Empezar de nuevo</button><button class="btn xl" type="button" id="xls3">Descargar Excel</button></div>
  <p class="msg" id="m3" role="status"></p>
@@ -217,7 +220,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 <dialog id="cellDlg" aria-labelledby="cdT">
  <h3 id="cdT">Cambiar valor</h3>
  <p id="cdP"></p>
- <label class="f">Rotainers en este turno<input type="text" id="cdV" inputmode="numeric"></label>
+ <label class="f">Viajes en este turno<input type="text" id="cdV" inputmode="numeric"></label>
  <div class="row"><button class="btn" type="button" id="cdAuto">Volver a automático</button><button class="btn pri" type="button" id="cdOk">Guardar</button></div>
  <button class="btn" type="button" id="cdNo" style="width:100%;margin-top:10px;border:0">Cancelar</button>
 </dialog>
