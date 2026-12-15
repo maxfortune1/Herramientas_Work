@@ -8,118 +8,196 @@
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Same look as the checklist: blue band, white cards, Outfit + Inter. */
-:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--band:light-dark(#008AD8,#0B4F7A)}
+/* Dashboard look: side menu on wide screens, compact header on the phone. Blue tones only. */
+:root{color-scheme:light dark;--bg:light-dark(#EEF4FB,#0C1720);--card:light-dark(#FFFFFF,#16212A);--ink:light-dark(#14324F,#E8EEF2);--mut:light-dark(#6A7C8E,#9FB0BF);--line:light-dark(#E2EAF2,#26333D);
+ --blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E6F3FD,#10334A);--navy:#0B2F4E;--cyan:light-dark(#0A8FB0,#5FD3F0);--cyanBg:light-dark(#E2F6FB,#0F3440);
+ --grad:linear-gradient(135deg,#0B4F7A,#008AD8 70%,#2EB4F2);--shadow:0 1px 2px rgb(11 47 78/.05),0 12px 32px -22px rgb(11 47 78/.35)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
 h1,h2{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.1}
-/* Full width: the page grows with the screen (side margins scale), cards in 1–4 columns. */
-.wrap{width:100%;max-width:1760px;margin:0 auto;padding:0 clamp(16px,4vw,64px)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-@keyframes bandMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-@keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-24px,14px) scale(1.12)}}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes sweep{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
-
-.top{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,var(--band),color-mix(in srgb,var(--band) 65%,#2EC5F2),color-mix(in srgb,var(--band) 70%,#002B4A),var(--band));background-size:300% 300%;animation:bandMove 16s ease infinite}
-.top::before,.top::after{content:"";position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%)}
-.top::before{width:320px;height:320px;right:-80px;top:-140px;animation:floaty 9s ease-in-out infinite}
-.top::after{width:220px;height:220px;left:30%;bottom:-150px;animation:floaty 12s ease-in-out infinite reverse}
-.top .wrap{position:relative;z-index:1;padding-top:48px;padding-bottom:72px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.top h1{font-size:clamp(30px,7vw,46px);text-wrap:balance}
-.top p{margin:10px 0 0;max-width:34em;color:#DDF0FC;font-size:clamp(16px,3.6vw,18px)}
-
-main.wrap{flex:1;margin-top:-40px;padding-bottom:40px;position:relative;z-index:2}
-.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media(min-width:640px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1000px){.tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
-@media(min-width:1320px){.tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}}
-.tool{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;box-shadow:0 10px 30px -20px rgba(0,0,0,.35);animation:rise .6s cubic-bezier(.2,.8,.2,1) both;transition:transform .2s,box-shadow .25s,border-color .25s}
-.tool:nth-child(2){animation-delay:.06s}.tool:nth-child(3){animation-delay:.12s}.tool:nth-child(4){animation-delay:.18s}.tool:nth-child(5){animation-delay:.24s}.tool:nth-child(6){animation-delay:.3s}.tool:nth-child(7){animation-delay:.36s}.tool:nth-child(8){animation-delay:.42s}
-.tool .ic{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;background:var(--blueBg);color:var(--blueT);transition:transform .3s,background .3s,color .3s}
-.tool h2{font-size:21px}
-.tool p{margin:0;color:var(--mut);font-size:15px}
-.tool .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
-.tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:13px;font-weight:600}
-.go{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--blueT)}
-.go svg{transition:transform .2s}
-a.tool::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--blue) 12%,transparent),transparent);transform:translateX(-120%);pointer-events:none}
-@media(hover:hover){
- a.tool:hover{transform:translateY(-4px);border-color:var(--blue);box-shadow:0 18px 40px -18px color-mix(in srgb,var(--blue) 70%,transparent)}
- a.tool:hover::after{animation:sweep 1s ease}
- a.tool:hover .ic{transform:rotate(-6deg) scale(1.08);background:var(--blue);color:#fff}
- a.tool:hover .go svg{transform:translateX(4px)}
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+/* Side menu */
+.side{display:none}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:var(--grad);color:#fff;box-shadow:0 8px 20px -10px #008AD8;flex:none}
+.brand b{font-family:Outfit,Arial,sans-serif;font-size:19px;line-height:1.05;display:block}
+.brand small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+@media(min-width:1000px){
+ .app{grid-template-columns:272px minmax(0,1fr)}
+ .side{display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;background:var(--card);border-right:1px solid var(--line);scrollbar-width:thin}
+ .side .brand{padding:0 8px 18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+ .side .sec{margin:16px 10px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+ .side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+ .side a:not(.brand){display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:12px;text-decoration:none;font-size:14.5px;font-weight:500;color:var(--mut);transition:background .15s,color .15s}
+ .side a:not(.brand):hover{background:var(--blueBg);color:var(--blueT)}
+ .side a.on{background:var(--grad);color:#fff!important;font-weight:600;box-shadow:0 10px 22px -14px #008AD8}
+ .si{display:flex;width:20px;justify-content:center}
+ .side .foot{margin-top:auto;padding:14px 10px 0;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+ .mtop{display:none!important}
 }
-a.tool:active{transform:scale(.98)}
-.tool.soon{border-style:dashed;border-color:color-mix(in srgb,var(--mut) 45%,transparent);background:color-mix(in srgb,var(--card) 60%,var(--bg));box-shadow:none}
-.tool.soon .ic{background:transparent;border:2px dashed var(--line);color:var(--mut)}
-.tool.soon h2{color:var(--mut)}
+/* Phone header */
+.mtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 
-footer{padding:18px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+.main{padding:22px clamp(16px,2.6vw,40px) 40px}
+.head{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.crumb{margin:0 0 4px;font-size:14px;color:var(--mut)}
+.head h1{font-size:clamp(28px,3.2vw,40px);letter-spacing:-.02em}
+.tools-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);flex:1 1 360px;max-width:620px}
+.search{position:relative;flex:1 1 220px;display:flex;align-items:center}
+.search svg{position:absolute;left:14px;color:var(--mut);pointer-events:none}
+.search input{width:100%;min-height:44px;padding:8px 14px 8px 42px;border-radius:12px;border:1px solid transparent;background:var(--bg);font:inherit;font-size:15px;color:inherit}
+.search input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 16%,transparent)}
+.chip{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 14px;border-radius:12px;background:var(--blueBg);color:var(--blueT);font-weight:600;font-size:14px;line-height:1.2;white-space:nowrap}
+.chip small{font-size:11.5px;font-weight:500;color:var(--mut)}
+
+/* Status tiles */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
+@media(min-width:1000px){.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+.stat{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.stat .si2{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;flex:none;background:var(--blueBg);color:var(--blueT)}
+.stat .si2.g{background:var(--grad);color:#fff}
+.stat .si2.c{background:var(--cyanBg);color:var(--cyan)}
+.stat small{display:block;font-size:13px;color:var(--mut)}
+.stat b{display:block;font-family:Outfit,Arial,sans-serif;font-size:clamp(20px,2vw,26px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span.s{display:block;font-size:12px;color:var(--mut)}
+@media(max-width:520px){.stat:nth-child(n+3){display:none}.stat{padding:12px;gap:10px}.stat .si2{width:38px;height:38px}.stat .si2 svg{width:18px;height:18px}}
+
+/* Tool panels */
+.panels{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:1500px){.panels{grid-template-columns:minmax(0,5fr) minmax(0,3fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow);animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.panel+.panel{animation-delay:.08s}
+.ph{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.ph h2{font-size:21px}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.count{flex:none;padding:5px 12px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:12.5px;font-weight:600}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1200px){[data-g=terreno] .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}[data-g=calculo] .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1500px){[data-g=calculo] .tiles{grid-template-columns:minmax(0,1fr)}}
+.tile{display:flex;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--card));text-decoration:none;transition:transform .18s,border-color .2s,box-shadow .2s,background .2s}
+.ti{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:15px;flex:none;background:var(--blueBg);color:var(--blueT);transition:background .2s,color .2s,transform .25s}
+.ti.calculo{background:var(--cyanBg);color:var(--cyan)}
+.tb{display:flex;flex-direction:column;gap:5px;flex:1}
+.tt{font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:17.5px;line-height:1.2}
+.td{font-size:14px;color:var(--mut);line-height:1.45}
+.tm{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.tag{padding:3px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:12.5px;font-weight:600}
+.go{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:14px;color:var(--blueT)}
+.go svg{transition:transform .2s}
+@media(hover:hover){
+ .tile:hover{border-color:var(--blue);background:var(--card);transform:translateY(-3px);box-shadow:0 16px 34px -20px color-mix(in srgb,var(--blue) 70%,transparent)}
+ .tile:hover .ti{background:var(--grad);color:#fff;transform:scale(1.06)}
+ .tile:hover .go svg{transform:translateX(4px)}
+}
+.tile:active{transform:scale(.985)}
+.empty{margin:0;padding:24px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:18px}
+@media(max-width:520px){.panel{padding:14px;border-radius:18px}.ph{flex-direction:column}.tile{padding:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="/assets/ui.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-<h1>Herramientas de terreno</h1>
-<p>Elige la herramienta que quieres usar.</p>
-</div></header>
+<div class="app">
+<aside class="side" aria-label="Menú">
+ <a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span><b>Herramientas</b><small>de terreno</small></span></a>
+ <ul><li><a class="on" href="/" aria-current="page"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>Inicio</a></li></ul>
+  <p class="sec">Reportes en terreno</p>
+  <ul>
+   <li><a href="/checklist"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1.5 1.5L13 9M9 16l1.5 1.5L13 15M15 11h0M15 17h0"/></svg></span>Checklist INTERSEA</a></li>
+   <li><a href="/control-gd"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></span>Control GD</a></li>
+   <li><a href="/reporte-express"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4.5"/></svg></span>Reporte Express</a></li>
+   <li><a href="/inspeccion-anf"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>Inspección ANF</a></li>
+   <li><a href="/camion"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Chequeo de camión</a></li>
+  </ul>
+  <p class="sec">Cálculo y planificación</p>
+  <ul>
+   <li><a href="/calculadora"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg></span>Calculadora de carga</a></li>
+   <li><a href="/planificacion"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h3M7 17h3M14 13h3"/></svg></span>Planificación de embarque</a></li>
+   <li><a href="/edp"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M13 11.5c-.5-.7-1.3-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.2 4.4 1.2 4.4 3.5 0 .9-.9 1.5-2.2 1.5-1 0-1.9-.4-2.4-1.1M10.8 9.5v1M10.8 17v1"/></svg></span>Estado de pago (EDP)</a></li>
+  </ul>
+ <p class="foot">Pensadas para usar desde el teléfono, en terreno.</p>
+</aside>
 
-<main class="wrap">
-<nav class="tools" aria-label="Herramientas">
-<a class="tool" href="/checklist">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1.5 1.5L13 9M9 16l1.5 1.5L13 15M15 11h0M15 17h0"/></svg></span>
- <h2>Checklist de procedimiento INTERSEA</h2>
- <p>Elige el procedimiento (recepción, despacho, mezcla, harneo, ceniza de soda o secado), marca cada control y comparte el informe en PDF.</p>
- <div class="meta"><span class="tag">6 procedimientos</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/control-gd">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></span>
- <h2>Control GD, Checklist y Flexible</h2>
- <p>Registra tus datos y toma las fotos de la guía de despacho, del checklist del tractocamión y de los flexibles. Comparte el informe en PDF.</p>
- <div class="meta"><span class="tag">Con fotos</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/reporte-express">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4.5"/></svg></span>
- <h2>Reporte Express</h2>
- <p>Registra las bateas y el tonelaje del turno: los totales y el mensaje se arman solos, listos para WhatsApp o correo.</p>
- <div class="meta"><span class="tag">Por turno</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/inspeccion-anf">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
- <h2>Inspección de Seguridad en Terreno – ANF</h2>
- <p>Elige posición, tipo de carga y operación, responde cada control (Cumple, No cumple o NA), registra los incumplimientos y el Stop Work, y comparte el informe en PDF.</p>
- <div class="meta"><span class="tag">SPO-PRO-ANF-001</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/camion">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
- <h2>Chequeo fotográfico de camión</h2>
- <p>Fotografía el camión desde todos los ángulos y su carga. Cada foto queda sellada con fecha, hora y quién la tomó, y se comparte en PDF.</p>
- <div class="meta"><span class="tag">Fotos selladas</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/calculadora">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg></span>
- <h2>Calculadora de carga</h2>
- <p>Pasa de wmt a dmt según la humedad, saca el promedio por batea o rotainer y proyecta cuánto se mueve al fin del turno.</p>
- <div class="meta"><span class="tag">Cálculo rápido</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/planificacion">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h3M7 17h3M14 13h3"/></svg></span>
- <h2>Planificación de embarque</h2>
- <p>Ingresa el tonelaje, las etapas y la capacidad por turno: la planificación día a día se arma sola, agregas los costos operativos y la descargas en Excel.</p>
- <div class="meta"><span class="tag">Con Excel</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-<a class="tool" href="/edp">
- <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M13 11.5c-.5-.7-1.3-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.2 4.4 1.2 4.4 3.5 0 .9-.9 1.5-2.2 1.5-1 0-1.9-.4-2.4-1.1M10.8 9.5v1M10.8 17v1"/></svg></span>
- <h2>Estado de pago (EDP)</h2>
- <p>Ingresa las toneladas, las partidas y el tipo de cambio: el monto en USD, el valor en pesos, el IVA y el total a facturar se calculan solos. Se descarga en Excel.</p>
- <div class="meta"><span class="tag">Con Excel</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-</a>
-</nav>
+<div>
+<header class="mtop"><a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span><b>Herramientas</b><small>de terreno</small></span></a></header>
+
+<main class="main">
+ <div class="head">
+  <div><p class="crumb">Páginas / Inicio</p><h1>Herramientas de terreno</h1></div>
+  <div class="tools-bar">
+   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="Buscar herramienta…" aria-label="Buscar herramienta" autocomplete="off"></label>
+  </div>
+ </div>
+
+ <div class="stats" aria-label="Resumen">
+  <div class="stat"><span class="si2 g"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></span><div><small>Turno actual</small><b id="sTurno">—</b><span class="s" id="sTurnoH">&nbsp;</span></div></div>
+  <div class="stat"><span class="si2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Hora</small><b id="sHora">—</b><span class="s" id="sHoraH">&nbsp;</span></div></div>
+  <div class="stat"><span class="si2 c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><div><small>Hoy</small><b id="sFecha">—</b><span class="s" id="sDia">&nbsp;</span></div></div>
+  <div class="stat"><span class="si2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><div><small>Herramientas</small><b>8</b><span class="s">5 en terreno · 3 de cálculo</span></div></div>
+ </div>
+
+ <div class="panels">
+ <section class="panel" data-g="terreno" aria-labelledby="h-terreno">
+  <div class="ph"><div><h2 id="h-terreno">Reportes en terreno</h2><p>Checklists, inspecciones y fotos que se comparten en PDF o por WhatsApp.</p></div><span class="count">5 herramientas</span></div>
+  <div class="tiles">
+  <a class="tile" href="/checklist" data-q="checklist de procedimiento intersea elige el procedimiento (recepción, despacho, mezcla, harneo, ceniza de soda o secado), marca cada control y comparte el informe en pdf. 6 procedimientos checklist intersea">
+   <span class="ti terreno" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1.5 1.5L13 9M9 16l1.5 1.5L13 15M15 11h0M15 17h0"/></svg></span>
+   <span class="tb"><span class="tt">Checklist de procedimiento INTERSEA</span><span class="td">Elige el procedimiento (recepción, despacho, mezcla, harneo, ceniza de soda o secado), marca cada control y comparte el informe en PDF.</span>
+   <span class="tm"><span class="tag">6 procedimientos</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/control-gd" data-q="control gd, checklist y flexible registra tus datos y toma las fotos de la guía de despacho, del checklist del tractocamión y de los flexibles. comparte el informe en pdf. con fotos control gd">
+   <span class="ti terreno" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></span>
+   <span class="tb"><span class="tt">Control GD, Checklist y Flexible</span><span class="td">Registra tus datos y toma las fotos de la guía de despacho, del checklist del tractocamión y de los flexibles. Comparte el informe en PDF.</span>
+   <span class="tm"><span class="tag">Con fotos</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/reporte-express" data-q="reporte express registra las bateas y el tonelaje del turno: los totales y el mensaje se arman solos, listos para whatsapp o correo. por turno reporte express">
+   <span class="ti terreno" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4.5"/></svg></span>
+   <span class="tb"><span class="tt">Reporte Express</span><span class="td">Registra las bateas y el tonelaje del turno: los totales y el mensaje se arman solos, listos para WhatsApp o correo.</span>
+   <span class="tm"><span class="tag">Por turno</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/inspeccion-anf" data-q="inspección de seguridad en terreno – anf elige posición, tipo de carga y operación, responde cada control (cumple, no cumple o na), registra los incumplimientos y el stop work, y comparte el informe en pdf. spo-pro-anf-001 inspección anf">
+   <span class="ti terreno" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+   <span class="tb"><span class="tt">Inspección de Seguridad en Terreno – ANF</span><span class="td">Elige posición, tipo de carga y operación, responde cada control (Cumple, No cumple o NA), registra los incumplimientos y el Stop Work, y comparte el informe en PDF.</span>
+   <span class="tm"><span class="tag">SPO-PRO-ANF-001</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/camion" data-q="chequeo fotográfico de camión fotografía el camión desde todos los ángulos y su carga. cada foto queda sellada con fecha, hora y quién la tomó, y se comparte en pdf. fotos selladas chequeo de camión">
+   <span class="ti terreno" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
+   <span class="tb"><span class="tt">Chequeo fotográfico de camión</span><span class="td">Fotografía el camión desde todos los ángulos y su carga. Cada foto queda sellada con fecha, hora y quién la tomó, y se comparte en PDF.</span>
+   <span class="tm"><span class="tag">Fotos selladas</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  </div>
+ </section>
+ <section class="panel" data-g="calculo" aria-labelledby="h-calculo">
+  <div class="ph"><div><h2 id="h-calculo">Cálculo y planificación</h2><p>Cálculos que se hacen solos mientras escribes, con descarga en Excel.</p></div><span class="count">3 herramientas</span></div>
+  <div class="tiles">
+  <a class="tile" href="/calculadora" data-q="calculadora de carga pasa de wmt a dmt según la humedad, saca el promedio por batea o rotainer y proyecta cuánto se mueve al fin del turno. cálculo rápido calculadora de carga">
+   <span class="ti calculo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg></span>
+   <span class="tb"><span class="tt">Calculadora de carga</span><span class="td">Pasa de wmt a dmt según la humedad, saca el promedio por batea o rotainer y proyecta cuánto se mueve al fin del turno.</span>
+   <span class="tm"><span class="tag">Cálculo rápido</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/planificacion" data-q="planificación de embarque ingresa el tonelaje, las etapas y la capacidad por turno: la planificación día a día se arma sola, agregas los costos operativos y la descargas en excel. con excel planificación de embarque">
+   <span class="ti calculo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h3M7 17h3M14 13h3"/></svg></span>
+   <span class="tb"><span class="tt">Planificación de embarque</span><span class="td">Ingresa el tonelaje, las etapas y la capacidad por turno: la planificación día a día se arma sola, agregas los costos operativos y la descargas en Excel.</span>
+   <span class="tm"><span class="tag">Con Excel</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  <a class="tile" href="/edp" data-q="estado de pago (edp) ingresa las toneladas, las partidas y el tipo de cambio: el monto en usd, el valor en pesos, el iva y el total a facturar se calculan solos. se descarga en excel. con excel estado de pago (edp)">
+   <span class="ti calculo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M13 11.5c-.5-.7-1.3-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.2 4.4 1.2 4.4 3.5 0 .9-.9 1.5-2.2 1.5-1 0-1.9-.4-2.4-1.1M10.8 9.5v1M10.8 17v1"/></svg></span>
+   <span class="tb"><span class="tt">Estado de pago (EDP)</span><span class="td">Ingresa las toneladas, las partidas y el tipo de cambio: el monto en USD, el valor en pesos, el IVA y el total a facturar se calculan solos. Se descarga en Excel.</span>
+   <span class="tm"><span class="tag">Con Excel</span><span class="go">Abrir <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></span>
+  </a>
+  </div>
+ </section>
+ </div>
+ <p class="empty" id="empty" hidden></p>
 </main>
-
-<footer>Herramientas de terreno</footer>
+</div>
+</div>
+<script src="/assets/home.js"></script>
 </body>
 </html>

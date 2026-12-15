@@ -92,3 +92,28 @@ dialog::backdrop{background:rgb(7 30 51/.45) !important;backdrop-filter:blur(6px
  html{scroll-behavior:auto}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}
 }
+
+/* ===== Dashboard theme (same as the home page): light header and cards. The side menu lives only on the home page. ===== */
+:root{--dInk:light-dark(#14324F,#E8EEF2);--dMut:light-dark(#6A7C8E,#9FB0BF);--dBlueBg:light-dark(#E6F3FD,#10334A);--dBlueT:light-dark(#006BA8,#5CB8EE);
+ --dGrad:linear-gradient(135deg,#0B4F7A,#008AD8 70%,#2EB4F2);--bg:light-dark(#EEF4FB,#0C1720)}
+body{background:var(--bg)}
+
+/* Header: no band, page title on the tinted background like the home page. */
+.top{background:transparent !important;color:var(--dInk) !important;box-shadow:none !important;overflow:visible !important}
+.top::before,.top::after{display:none !important}
+.top .wrap{padding-top:20px !important;padding-bottom:4px !important}
+.top h1{color:var(--dInk) !important;font-size:clamp(26px,3.2vw,38px) !important;letter-spacing:-.02em;line-height:1.1}
+.top p{color:var(--dMut) !important;font-size:14.5px !important;margin-top:6px !important}
+.top .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px !important;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--dMut) !important;font-size:13px !important;font-weight:600;text-decoration:none !important;box-shadow:0 1px 2px rgb(11 47 78/.05)}
+.top .back:hover{color:var(--dBlueT) !important;border-color:var(--dBlueT)}
+.top .code{background:var(--dBlueBg) !important;color:var(--dBlueT) !important;border-color:transparent !important}
+
+/* Cards, inputs and chips in the dashboard tones. */
+.card{border:1px solid var(--line) !important;box-shadow:0 1px 2px rgb(11 47 78/.05),0 12px 32px -22px rgb(11 47 78/.35) !important}
+.btn.pri{background:var(--dGrad) !important;border-color:#0079C2 !important}
+.seg input:checked+span{background:var(--dGrad) !important;border-color:#0079C2 !important;color:#fff !important}
+
+/* Wide one-page tools (Planificación, EDP): the title lines up with their two columns. */
+body:has(main .layout) .top .wrap{max-width:1500px}
+/* Slide-in steps must never widen the page on the phone (keeps the bottom buttons inside the screen). */
+html{overflow-x:clip}
