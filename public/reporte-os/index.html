@@ -62,37 +62,89 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 /* Tiles (as in the Excel dashboard) */
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .tile{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.tile small{display:block;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--xHead);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile b{display:block;padding:8px 10px 2px;font-family:Outfit,Arial,sans-serif;font-size:clamp(20px,2.4vw,28px);text-align:center;background:light-dark(#F2F4F7,#202A31);font-variant-numeric:tabular-nums;color:var(--tc,var(--xHead))}
-.tile span{display:block;padding:0 8px 8px;text-align:center;font-size:11.5px;color:var(--mut);background:light-dark(#F2F4F7,#202A31);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile{display:flex;flex-direction:column;transition:transform .3s var(--spring,ease),box-shadow .3s}
+@media(hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:0 14px 28px -18px rgb(11 47 78/.5)}}
+.tile small{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 6px 5px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--xHead)}
+.tile small>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tv{flex:1;display:flex;flex-direction:column;background:light-dark(#F2F4F7,#202A31);color:var(--tc,var(--xHead))}
+.tile b{display:block;padding:8px 10px 2px;font-family:Outfit,Arial,sans-serif;font-size:clamp(20px,2.4vw,28px);text-align:center;font-variant-numeric:tabular-nums}
+.tile .tv>span{display:block;padding:0 8px 8px;text-align:center;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .mt{position:relative;display:block;height:6px;margin:3px 12px 6px;border-radius:3px;background:rgb(0 0 0/.09);overflow:hidden}
+.tile .mt i{display:block;height:100%;border-radius:3px;background:currentColor;transform-origin:left;animation:gx .8s var(--ease) both}
+.tile .mt u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.55}
 .tile.g small{background:#006100}.tile.g{--tc:light-dark(#006100,#7BD88F)}
 .tile.r small{background:#9C0006}.tile.r{--tc:light-dark(#9C0006,#FF9AA6)}
 .tile.y small{background:#9C5700}.tile.y{--tc:light-dark(#9C5700,#FFC266)}
 .tile.k small{background:#595959}.tile.k{--tc:light-dark(#595959,#C8CDD2)}
 .tile.b small{background:#1F4E79}.tile.b{--tc:light-dark(#1F4E79,#8CC4F0)}
-.tile b.ok,.tile b.ok+span{background:var(--sOk);color:var(--sOkT)}.tile b.ven,.tile b.ven+span{background:var(--sVen);color:var(--sVenT)}.tile b.bad,.tile b.bad+span{background:var(--sBad);color:var(--sBadT)}
+.tile .tv.ok{background:var(--sOk);color:var(--sOkT)}.tile .tv.ven{background:var(--sVen);color:var(--sVenT)}.tile .tv.bad{background:var(--sBad);color:var(--sBadT)}
+.tile .tv.ok>span,.tile .tv.ven>span,.tile .tv.bad>span{color:inherit;opacity:.85}
 
 .dgrid{display:grid;gap:14px;margin-top:14px}
 @media(min-width:1100px){.dgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.dgrid.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
-.chart{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chart{border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:box-shadow .3s,border-color .3s}
+@media(hover:hover){.chart:hover{border-color:color-mix(in srgb,var(--blue) 30%,var(--line));box-shadow:0 12px 30px -24px rgb(11 47 78/.6)}}
 .chart h4{margin:0 0 8px;font-size:15px}
+.ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ch h4{margin:0}
+.cc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cc select{width:auto;flex:0 0 auto;min-height:36px;padding:4px 30px 4px 10px}
+/* narrow chart boxes put the donut legend under the ring so the names fit */
+.chart{container-type:inline-size}
+@container (max-width:460px){.donut{flex-direction:column;align-items:stretch;gap:10px}.donut svg{align-self:center}.lgs{flex:none}}
+.chart svg .gb{transform-box:fill-box;transform-origin:50% 100%;animation:gy .55s var(--ease) both}
+.chart svg .hit{fill:currentColor;fill-opacity:0;transition:fill-opacity .15s}
+.chart svg .col{cursor:crosshair}
+.chart svg .col:hover .hit,.chart svg .col.on .hit{fill-opacity:.08}
+.chart svg .col:hover .gb{filter:brightness(1.12)}
+.chart svg .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s .25s var(--ease) forwards}
+.chart svg .dot{animation:fi .4s .7s both}
+.chart svg .pl{font-weight:700;font-size:10.5px;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round;animation:fi .4s .8s both}
+.chart svg .in{fill:#fff;font-weight:700;font-size:10px;pointer-events:none}
+.chart svg .gl{font-weight:700;font-size:10.5px;paint-order:stroke;stroke:var(--card);stroke-width:3px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart svg text{font:11px Inter,Arial,sans-serif;fill:var(--mut)}
 .chart svg .lab{fill:var(--ink);font-weight:600}
 .donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.donut .ring{width:124px;height:124px;border-radius:50%;flex:none;display:grid;place-items:center}
-.donut .ring span{width:78px;height:78px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:19px;line-height:1.05}
-.donut .ring span small{display:block;font:500 11px Inter,Arial,sans-serif;color:var(--mut)}
+.donut svg{width:148px;height:148px;flex:none;overflow:visible;animation:dIn .6s var(--spring,ease) both}
+.donut .sg{transition:opacity .2s,stroke-width .25s var(--ease);cursor:pointer}
+.donut svg text{font-family:Inter,Arial,sans-serif;text-anchor:middle;pointer-events:none}
+.donut .dp{fill:#fff;font-size:10.5px;font-weight:700;paint-order:stroke;stroke:rgb(0 0 0/.25);stroke-width:2px}
+.donut .dc1{fill:var(--ink);font:700 19px Outfit,Arial,sans-serif}
+.donut .dc2{fill:var(--mut);font-size:10px}
+.donut.hl .sg:not(.on),.donut.hl .lg:not(.on){opacity:.35}
+.donut.hl .sg.on{stroke-width:26}
+.lgs{flex:1 1 170px;display:grid;gap:4px}
+.lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 52px;gap:2px 8px;align-items:center;font-size:12.5px;padding:3px 6px;border-radius:8px;cursor:default;transition:opacity .2s,background .2s}
+.lg>i{width:12px;height:12px;border-radius:3px}
+.lg .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.lg b{font-variant-numeric:tabular-nums}
+.lg em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.lg .pb{grid-column:2/-1;height:4px;border-radius:2px;background:var(--bg);overflow:hidden}
+.lg .pb span{display:block;height:100%;transform-origin:left;animation:gx .7s var(--ease) both}
+.lg.on{background:var(--bg)}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut)}
 .leg.col{flex-direction:column;gap:5px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .leg b{color:var(--ink);font-variant-numeric:tabular-nums}
 .hb{display:grid;gap:7px}
-.hb .r{display:grid;grid-template-columns:minmax(110px,230px) minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:12.5px}
+.hb .r{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr) 96px;gap:10px;align-items:center;font-size:12.5px;padding:3px 6px;margin:0 -6px;border-radius:9px;transition:background .18s}
+.hb .r[data-f]{cursor:pointer}
+@media(hover:hover){.hb .r[data-tt]:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
+.hb .r.sel{background:color-mix(in srgb,var(--blue) 12%,transparent);box-shadow:inset 3px 0 0 var(--blue)}
+.trk{position:relative;display:block;height:18px;border-radius:4px;background:var(--bg)}
+.trk.sm{height:10px}
+.two{display:grid;gap:4px}
+.trk .fill{display:block;height:100%;border-radius:4px;transform-origin:left;animation:gx .7s var(--ease) both}
+.trk u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);opacity:.5}
 .hb .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hb .bk{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--bg)}
-.hb .bk span{height:100%}
-.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hb .bk{display:flex;height:100%;border-radius:4px;overflow:hidden;transform-origin:left;animation:gx .7s var(--ease) both}
+.hb .bk span{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-size:10.5px;font-weight:700;color:#fff}
+.hb .bk span.lt{color:var(--ink)}
+.hb .v{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;line-height:1.15}
+.hb .v small{font-size:11px;font-weight:500;color:var(--mut)}
+.pill{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;font-weight:700;font-style:normal;white-space:nowrap;background:var(--bg);color:var(--ink)}
+.pill.ok{background:var(--sOk);color:var(--sOkT)}.pill.ven{background:var(--sVen);color:var(--sVenT)}.pill.bad{background:var(--sBad);color:var(--sBadT)}
 
 /* Tables with the Excel header colours */
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 8px}
@@ -115,8 +167,64 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 .more{margin-top:8px}
 .empty{padding:30px 14px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 
+/* motion */
+@keyframes gx{from{transform:scaleX(0)}}
+@keyframes gy{from{transform:scaleY(0)}}
+@keyframes fi{from{opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes dIn{from{opacity:0;transform:rotate(-40deg) scale(.85)}}
+@keyframes osIn{from{opacity:0;transform:translateY(16px)}}
+main>.card,#out>.card{animation:osIn .5s var(--ease) both}
+#out>.card:nth-child(2){animation-delay:.07s}#out>.card:nth-child(3){animation-delay:.14s}#out>.card:nth-child(4){animation-delay:.21s}
+.tile{animation:osIn .45s var(--ease) both}
+.tiles .tile:nth-child(2){animation-delay:.03s}.tiles .tile:nth-child(3){animation-delay:.06s}.tiles .tile:nth-child(4){animation-delay:.09s}.tiles .tile:nth-child(5){animation-delay:.12s}.tiles .tile:nth-child(6){animation-delay:.15s}.tiles .tile:nth-child(7){animation-delay:.18s}.tiles .tile:nth-child(8){animation-delay:.21s}.tiles .tile:nth-child(9){animation-delay:.24s}.tiles .tile:nth-child(10){animation-delay:.27s}.tiles .tile:nth-child(11){animation-delay:.3s}.tiles .tile:nth-child(12){animation-delay:.33s}
+
+/* «i» buttons: what each thing is */
+.inf{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;margin-left:7px;padding:0;vertical-align:2px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blueT);font:700 12px/1 Outfit,Arial,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .3s var(--spring,ease)}
+.inf::after{content:"";position:absolute;inset:-10px}
+.inf:hover,.inf[aria-expanded=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.inf:active{transform:scale(.88)}
+.tile .inf{width:19px;height:19px;margin:0;flex:none;font-size:11px;vertical-align:0;background:rgb(255 255 255/.16);border-color:rgb(255 255 255/.25);color:#fff}
+.tile .inf::after{inset:-8px}
+.tile .inf:hover,.tile .inf[aria-expanded=true]{background:#fff;color:var(--xHead)}
+.tip{position:fixed;z-index:60;width:min(340px,calc(100vw - 24px));padding:14px 16px 14px;border-radius:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 26px 60px -22px rgb(11 47 78/.6);font-size:14px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(8px) scale(.98);transition:opacity .18s,transform .28s var(--spring,ease),visibility 0s .28s}
+.tip.on{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .28s var(--spring,ease),visibility 0s}
+.tip h5{margin:0 0 5px;padding-right:30px;font:700 16px/1.2 Outfit,Arial,sans-serif}
+.tip p{margin:0;color:var(--mut)}
+.tip .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+@media(max-width:560px){.tip{left:10px !important;right:10px;top:auto !important;bottom:12px;width:auto;border-radius:20px;padding:16px 18px 18px;font-size:15px}}
+
+/* hover / tap detail on charts */
+.tt{position:fixed;z-index:55;left:0;top:0;min-width:200px;max-width:min(290px,calc(100vw - 20px));padding:10px 12px;border-radius:12px;background:light-dark(#14324F,#E8EEF2);color:light-dark(#F2F7FB,#14324F);font-size:12.5px;line-height:1.45;font-variant-numeric:tabular-nums;box-shadow:0 18px 40px -16px rgb(0 0 0/.5);pointer-events:none;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .2s var(--ease),visibility 0s .2s}
+.tt.on{visibility:visible;opacity:1;transform:none;transition:opacity .15s,transform .2s var(--ease),visibility 0s}
+.tt.pin{pointer-events:auto}
+.tt>b{display:block;margin-bottom:4px;font:700 14px/1.2 Outfit,Arial,sans-serif}
+.tt .l{display:flex;justify-content:space-between;gap:14px}
+.tt .l span{opacity:.85}
+.tt .l small{opacity:.7;font-weight:500}
+.tt .k{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.tt .h{margin-top:6px;font-size:11.5px;opacity:.7}
+.tt button{margin-top:9px;width:100%;min-height:38px;border:0;border-radius:10px;background:light-dark(#fff,#14324F);color:light-dark(#14324F,#fff);font-weight:700;cursor:pointer}
+
+/* active filters */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 6px 0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));background:var(--blueBg);color:var(--blueT);font-size:13px;font-weight:600;cursor:pointer;animation:osIn .3s var(--ease) both}
+.chip i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgb(0 0 0/.08);font-style:normal;font-size:11px}
+.chip:hover i{background:var(--blue);color:#fff}
+
+/* small switch and group controls */
+.mini{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.mini button{min-height:30px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-size:12.5px;font-weight:600;color:var(--mut);cursor:pointer;transition:background .25s,color .2s,box-shadow .25s}
+.mini button.on{background:var(--card);color:var(--blueT);box-shadow:0 1px 4px rgb(11 47 78/.18)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:4px 0 6px}
+.ctl .f{flex:0 1 220px}
+.ctl .mini{margin-bottom:5px}
+.goals{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.goals span{padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.goals b{color:var(--ink)}
+
 @media(max-width:1000px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile small{white-space:normal;line-height:1.25}.tile span{white-space:normal;line-height:1.3}.hb .r{grid-template-columns:minmax(0,1fr) 52px}.hb .r .n{grid-column:1/-1}}
+@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile small{white-space:normal;line-height:1.25}.tile span{white-space:normal;line-height:1.3}.tile small>span,.tile .tv>span{white-space:normal;line-height:1.25}.tile small{align-items:flex-start}.goals span{font-size:12px;padding:2px 8px}.hb .r{grid-template-columns:minmax(0,1fr) 92px}.hb .r .n{grid-column:1/-1}.lg{grid-template-columns:12px minmax(0,1fr) auto 48px}.donut{justify-content:center}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="/assets/ui.css">
@@ -131,7 +239,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 <main class="wrap">
 
 <section class="card" aria-labelledby="s1">
- <h2 id="s1">1. Reporte de OS</h2>
+ <h2 id="s1">1. Reporte de OS<button class="inf" type="button" data-i="carga" aria-label="Qué es: el reporte de OS">i</button></h2>
  <p class="lead">El Excel «reporte_de_os_ulog» tal como sale del sistema (.xlsx). Se lee en este equipo y queda guardado aquí; no se envía a ningún lado.</p>
  <div class="db" id="db"><div><b>Reporte de OS ULOG</b><span class="st" id="dbSt">Falta subirlo</span></div>
   <label class="btn pri" id="bLoad"><span id="bLoadT">Subir Excel</span><input type="file" id="file" accept=".xlsx"></label></div>
@@ -140,7 +248,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 </section>
 
 <section class="card" aria-labelledby="s2" id="cFil" hidden>
- <h2 id="s2">2. Filtros</h2>
+ <h2 id="s2">2. Filtros<button class="inf" type="button" data-i="filtros" aria-label="Qué es: los filtros">i</button></h2>
  <p class="lead">Período por fecha de creación de la OS. Todo lo de abajo se recalcula al cambiar un filtro.</p>
  <div class="g4">
   <label class="f">Desde<input type="date" id="fD"></label>
@@ -154,53 +262,72 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 
 <div id="out" hidden>
 <section class="card" aria-labelledby="s3">
- <div class="bar"><h2 id="s3">Dashboard de OS</h2>
+ <div class="bar"><h2 id="s3">Dashboard de OS<button class="inf" type="button" data-i="dash" aria-label="Qué es: el dashboard">i</button></h2>
   <div class="acts"><button class="btn" type="button" id="bCopy">Copiar resumen</button><button class="btn xl" type="button" id="bXls">Descargar Excel</button></div></div>
  <p class="lead" id="dTitle"></p>
+ <div class="chips" id="chips" aria-label="Filtros activos"></div>
  <p class="msg" id="mX" role="status"></p>
+ <div class="goals" aria-label="Metas"><span>Metas:</span><span>FDR mov bien <b>≥ 90 %</b></span><span>Cumplimiento de vueltas <b>≥ 100 %</b></span><span>Cancelación <b>≤ 5 %</b></span><span>verde cumple · amarillo cerca · rojo bajo</span></div>
  <div class="tiles" id="tiles"></div>
- <p class="hint">FDR mov = segundos entre señales GPS con el camión en movimiento. Bien: 1 a 120 s. Mal: más de 120 s o 0 (sin señal). Se cuentan las OS que tienen FDR mov (iniciaron viaje). Cumplimiento de vueltas = vueltas reales ÷ vueltas meta de las OS terminadas. Colores: FDR mov bien ≥ 90 % verde, ≥ 70 % amarillo; cumplimiento ≥ 100 % verde, ≥ 80 % amarillo; cancelación ≤ 5 % verde, ≤ 10 % amarillo.</p>
+ <p class="hint">Toca la <b>i</b> para ver qué es cada indicador y cómo se calcula. Pasa el mouse o toca las barras para ver el detalle; toca un cliente, transportista o sucursal para filtrar todo el reporte.</p>
  <div class="dgrid">
-  <div class="chart"><h4 id="hTime">OS por mes</h4><div id="chTime"></div></div>
-  <div class="chart"><h4>Estado de las OS</h4><div id="chEst"></div></div>
-  <div class="chart"><h4>Calidad de señal GPS (FDR mov)</h4><div id="chFdr"></div></div>
+  <div class="chart"><div class="ch"><h4><span id="hTime">OS por mes</span><button class="inf" type="button" data-i="time" aria-label="Qué es: el gráfico de OS en el tiempo">i</button></h4>
+   <div class="cc"><div class="mini" id="tmM" role="group" aria-label="Barras"><button type="button" data-val="n">Cantidad</button><button type="button" data-val="p">% estados</button></div>
+   <select id="tmL" aria-label="Línea del gráfico"><option value="fOkP">Línea: FDR mov bien</option><option value="cum">Línea: cumplimiento</option><option value="canP">Línea: cancelación</option></select></div></div>
+   <div id="chTime"></div></div>
+  <div class="chart"><div class="ch"><h4>Estado de las OS<button class="inf" type="button" data-i="est" aria-label="Qué es: el gráfico de estados">i</button></h4></div><div id="chEst"></div></div>
+  <div class="chart"><div class="ch"><h4>Calidad de señal GPS (FDR mov)<button class="inf" type="button" data-i="fdr" aria-label="Qué es: el gráfico de FDR mov">i</button></h4></div><div id="chFdr"></div></div>
  </div>
 </section>
 
 <section class="card" aria-labelledby="s4">
- <h2 id="s4">Por cliente</h2>
- <p class="lead">Los 10 clientes con más OS en el período, con la calidad del FDR mov de sus OS. La tabla tiene todos; toca un encabezado para ordenar.</p>
- <div class="dgrid two">
-  <div class="chart"><h4>OS por cliente (top 10)</h4><div id="chCli"></div></div>
-  <div class="chart"><h4>FDR mov bien y cumplimiento de vueltas (top 10)</h4><div id="chCli2"></div></div>
+ <h2 id="s4">Por cliente<button class="inf" type="button" data-i="grpC" aria-label="Qué es: la sección por cliente">i</button></h2>
+ <p class="lead">Elige cuántos ver y cómo ordenarlos. Toca un cliente en los gráficos para filtrar todo el reporte por él. La tabla tiene todos; toca un encabezado para ordenar.</p>
+ <div class="ctl" data-g="C">
+  <label class="f">Mostrar<select data-o="top"><option value="10">Top 10</option><option value="20">Top 20</option><option value="50">Top 50</option></select></label>
+  <label class="f">Ordenar por<select data-o="ord"></select></label>
+  <div class="mini" role="group" aria-label="Largo de las barras"><button type="button" data-o="mode" data-val="n">Cantidad de OS</button><button type="button" data-o="mode" data-val="p">100 %</button></div>
  </div>
- <div class="tools"><input type="search" id="qC" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="hint" id="nC"></span></div>
+ <p class="hint" id="gC"></p>
+ <div class="dgrid two">
+  <div class="chart"><div class="ch"><h4><span id="hCli">OS por cliente</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4></div><div id="chCli"></div></div>
+  <div class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4></div><div id="chCli2"></div></div>
+ </div>
+ <div class="tools"><input type="search" id="qC" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="hint" id="nC"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button></div>
  <div class="tw"><table class="t" id="tC"></table></div>
  <button class="btn more" type="button" id="mC" hidden>Ver todos</button>
 </section>
 
 <section class="card" aria-labelledby="s5">
- <h2 id="s5">Por transportista</h2>
- <p class="lead">Los 10 transportistas con más OS en el período, con la calidad del FDR mov de sus OS. La tabla tiene todos; toca un encabezado para ordenar.</p>
- <div class="dgrid two">
-  <div class="chart"><h4>OS por transportista (top 10)</h4><div id="chTra"></div></div>
-  <div class="chart"><h4>FDR mov bien y cumplimiento de vueltas (top 10)</h4><div id="chTra2"></div></div>
+ <h2 id="s5">Por transportista<button class="inf" type="button" data-i="grpT" aria-label="Qué es: la sección por transportista">i</button></h2>
+ <p class="lead">Elige cuántos ver y cómo ordenarlos. Toca un transportista en los gráficos para filtrar todo el reporte por él. La tabla tiene todos; toca un encabezado para ordenar.</p>
+ <div class="ctl" data-g="T">
+  <label class="f">Mostrar<select data-o="top"><option value="10">Top 10</option><option value="20">Top 20</option><option value="50">Top 50</option></select></label>
+  <label class="f">Ordenar por<select data-o="ord"></select></label>
+  <div class="mini" role="group" aria-label="Largo de las barras"><button type="button" data-o="mode" data-val="n">Cantidad de OS</button><button type="button" data-o="mode" data-val="p">100 %</button></div>
  </div>
- <div class="tools"><input type="search" id="qT" placeholder="Buscar transportista" aria-label="Buscar transportista"><span class="hint" id="nT"></span></div>
+ <p class="hint" id="gT"></p>
+ <div class="dgrid two">
+  <div class="chart"><div class="ch"><h4><span id="hTra">OS por transportista</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4></div><div id="chTra"></div></div>
+  <div class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4></div><div id="chTra2"></div></div>
+ </div>
+ <div class="tools"><input type="search" id="qT" placeholder="Buscar transportista" aria-label="Buscar transportista"><span class="hint" id="nT"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button></div>
  <div class="tw"><table class="t" id="tT"></table></div>
  <button class="btn more" type="button" id="mT" hidden>Ver todos</button>
 </section>
 
 <section class="card" aria-labelledby="s6">
- <div class="bar"><h2 id="s6">Ranking de sucursales</h2>
+ <div class="bar"><h2 id="s6">Ranking de sucursales<button class="inf" type="button" data-i="rk" aria-label="Qué es: el ranking">i</button></h2>
   <label class="f" style="flex-direction:row;align-items:center;gap:8px">Ordenar por<select id="rk" style="width:auto"><option value="fOk">FDR mov bien (%)</option><option value="cum">Cumplimiento de vueltas</option><option value="os">Cantidad de OS</option><option value="can">Menor cancelación</option><option value="fMed">Menor FDR mov mediano</option></select></label></div>
- <p class="lead">Sucursales ULOG del período (con el filtro de cliente y transportista, si hay).</p>
- <div class="chart" style="margin-bottom:12px"><h4 id="hRk">FDR mov bien por sucursal</h4><div id="chRk"></div></div>
+ <p class="lead">Sucursales ULOG del período (con el filtro de cliente y transportista, si hay). Toca una sucursal para filtrar.</p>
+ <div class="chart" style="margin-bottom:12px"><div class="ch"><h4 id="hRk">FDR mov bien por sucursal</h4></div><div id="chRk"></div></div>
  <div class="tw"><table class="t" id="tR"></table></div>
 </section>
 </div>
 
 </main>
+<div class="tip" id="tip" role="dialog" aria-modal="false" aria-labelledby="tipH"><h5 id="tipH"></h5><p id="tipP"></p><button class="x" type="button" id="tipX" aria-label="Cerrar">✕</button></div>
+<div class="tt" id="tt" role="tooltip"></div>
 <script src="/reporte-os/app.js"></script>
 </body>
 </html>

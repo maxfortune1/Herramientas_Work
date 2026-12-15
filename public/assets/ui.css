@@ -88,10 +88,7 @@ dialog::backdrop{background:rgb(7 30 51/.45) !important;backdrop-filter:blur(6px
 
 :focus-visible{outline-offset:3px;border-radius:6px}
 
-@media (prefers-reduced-motion:reduce){
- html{scroll-behavior:auto}
- ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}
-}
+
 
 /* ===== Dashboard theme (same as the home page): light header and cards. The side menu lives only on the home page. ===== */
 :root{--dInk:light-dark(#14324F,#E8EEF2);--dMut:light-dark(#6A7C8E,#9FB0BF);--dBlueBg:light-dark(#E6F3FD,#10334A);--dBlueT:light-dark(#006BA8,#5CB8EE);
@@ -117,3 +114,43 @@ body{background:var(--bg)}
 body:has(main .layout) .top .wrap{max-width:1500px}
 /* Slide-in steps must never widen the page on the phone (keeps the bottom buttons inside the screen). */
 html{overflow-x:clip}
+
+
+/* ===== Interaction layer: every touch, hover and change answers with a short, smooth response.
+   Only colours, shadows, transforms and opacity move, so nothing reflows while it animates. ===== */
+a,button,summary,label,select,input,textarea{transition-property:color,background-color,border-color,box-shadow,transform,opacity,filter;transition-duration:.2s;transition-timing-function:var(--ease)}
+a:not(.btn):not(.tool):not(.tile){text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
+
+/* Buttons: lift a little under the mouse, press down under the finger. */
+@media(hover:hover){
+ .btn:not([disabled]):hover{transform:translateY(-1px);box-shadow:0 10px 22px -14px rgb(11 47 78/.55)}
+ .btn.pri:not([disabled]):hover{filter:brightness(1.06) saturate(1.05)}
+ .btn:not([disabled]):active{transform:scale(.96)}
+ .top .back:hover{transform:translateX(-2px)}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:focus):hover,textarea:not(:focus):hover,select:not(:focus):hover{border-color:color-mix(in srgb,#008AD8 45%,var(--line))}
+ tbody tr:hover>td{background-image:linear-gradient(rgb(0 138 216/.07),rgb(0 138 216/.07))}
+}
+.btn[disabled]{transform:none !important;filter:none !important}
+input,select,textarea{caret-color:#008AD8}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:#0079C2}
+input[type=checkbox]:active,input[type=radio]:active{transform:scale(.88)}
+tbody td{transition:background-color .2s}
+
+/* Messages and errors fade in when they appear instead of popping. */
+@keyframes uiFade{from{opacity:0;transform:translateY(-4px)}}
+.msg:not(:empty),.err:not(:empty),[role=status]:not(:empty),[role=alert]:not(:empty){animation:uiFade .3s var(--ease) both}
+
+/* Dialogs grow in from below with the backdrop fading. */
+@keyframes uiDlg{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes uiDim{from{opacity:0}}
+dialog[open]:not(.zoom){animation:uiDlg .34s var(--spring) both}
+dialog[open]::backdrop{animation:uiDim .25s ease both}
+
+/* Progress bars slide to their value. */
+progress::-webkit-progress-value{transition:width .3s var(--ease)}
+
+@media (prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}
+ *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
+}

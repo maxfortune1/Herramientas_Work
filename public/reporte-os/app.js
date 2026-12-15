@@ -23,8 +23,9 @@ const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","di
 function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(DBS);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
 async function idbPut(v){const db=await idb();return new Promise((ok,ko)=>{const t=db.transaction(DBS,"readwrite");t.objectStore(DBS).put(v,"actual");t.oncomplete=()=>{db.close();ok()};t.onerror=t.onabort=()=>{db.close();ko(t.error)}})}
 async function idbGet(){const db=await idb();return new Promise((ok,ko)=>{const t=db.transaction(DBS,"readonly"),r=t.objectStore(DBS).get("actual");r.onsuccess=()=>{db.close();ok(r.result)};r.onerror=()=>{db.close();ko(r.error)}})}
-let F={d:"",h:"",s:"",c:"",t:"",q:"30",rk:"fOk"};
+let F={d:"",h:"",s:"",c:"",t:"",q:"30",rk:"fOk",tmM:"n",tmL:"fOkP",g:null};
 try{Object.assign(F,JSON.parse(localStorage.getItem(STORE)||"{}"))}catch(e){}
+{const g0=()=>({top:"10",ord:"os",mode:"n"});const g=F.g&&typeof F.g==="object"?F.g:{};F.g={C:{...g0(),...(g.C||{})},T:{...g0(),...(g.T||{})}}}
 const saveF=()=>{try{localStorage.setItem(STORE,JSON.stringify(F))}catch(e){}};
 
 /* ---------- data ---------- */
@@ -140,88 +141,264 @@ function compute(){
 const cFdr=v=>v==null?"":v>=90?"ok":v>=70?"ven":"bad";
 const cCum=v=>v==null?"":v>=100?"ok":v>=80?"ven":"bad";
 const cCan=v=>v==null?"":v<=5?"ok":v<=10?"ven":"bad";
+const SC={ok:"#00B050",ven:"#FFC000",bad:"#C00000","":"var(--cNo)"};
+const CUM_C="#7030A0";
+
+/* ---------- what each thing is (the «i» buttons) ---------- */
+const INFO={
+ carga:["Reporte de OS","Es el Excel «reporte_de_os_ulog» que se descarga del sistema. Se lee en este equipo (no se sube a ningún servidor) y queda guardado aquí para la próxima vez. Para actualizarlo, sube el archivo nuevo con «Cambiar archivo»."],
+ filtros:["Filtros","El período cuenta las OS por su fecha de creación. Los botones de abajo eligen períodos comunes; «Último mes» son los últimos 30 días del archivo. Sucursal, cliente y transportista se pueden combinar. También puedes filtrar tocando un cliente, transportista o sucursal en los gráficos, y quitar el filtro con la ✕ de la etiqueta azul."],
+ dash:["Dashboard de OS","Resume las OS del período con los filtros elegidos. Cada indicador tiene su «i». Los colores siguen las metas: verde cumple, amarillo está cerca, rojo está bajo. La barrita bajo cada porcentaje muestra el valor y la raya vertical marca la meta."],
+ os:["OS del período","Órdenes de servicio creadas entre las fechas del filtro, con los filtros de sucursal, cliente y transportista. Abajo, cuántos clientes y transportistas distintos tienen OS."],
+ ter:["Terminadas","OS en estado Terminada. El porcentaje es sobre todas las OS del período y la barrita lo muestra."],
+ can:["Canceladas","OS en estado Cancelada. % cancelación = canceladas ÷ OS del período. Verde hasta 5 %, amarillo hasta 10 %, rojo sobre 10 %. La raya de la barrita marca la meta de 5 %."],
+ cur:["En curso","OS que todavía no terminan ni se cancelan (por ejemplo Asignado o En ruta). Abajo, cuántas hay en cada estado."],
+ cum:["Cumplimiento de vueltas","Vueltas reales ÷ vueltas meta, sumando solo las OS terminadas que tienen meta. 100 % o más es verde, desde 80 % amarillo, bajo 80 % rojo. Abajo, las vueltas hechas y las de la meta."],
+ vel:["Velocidad promedio","Promedio de la velocidad de las OS terminadas, en km/h. No se cuentan los 0 ni los valores sobre 150 km/h (errores del GPS)."],
+ fOk:["FDR mov bien (1–120 s)","FDR mov = segundos entre dos señales del GPS con el camión en movimiento. Está bien si es de 1 a 120 s. El % es sobre las OS que tienen FDR mov (las que iniciaron viaje). 90 % o más es verde, desde 70 % amarillo. La raya marca la meta de 90 %."],
+ fHi:["FDR mov > 120 s","OS cuyo GPS manda señal cada más de 120 s con el camión en movimiento: el recorrido queda con huecos. % sobre las OS con FDR mov."],
+ fZero:["FDR mov 0 (sin señal)","OS con FDR mov 0: el GPS no envió señales con el camión en movimiento. % sobre las OS con FDR mov."],
+ sinF:["Sin FDR mov","OS sin dato de FDR mov, casi siempre porque no iniciaron viaje (canceladas o por partir). No entran en los % de FDR mov."],
+ fMed:["FDR mov mediano","La mediana del FDR mov sin contar los 0: la mitad de las OS manda señal más seguido que esto. Menos segundos es mejor; hasta 120 s está bien."],
+ dur:["Duración mediana","Mediana de la duración del viaje de las OS terminadas, en horas:minutos. La mediana no se deja llevar por los viajes muy largos o muy cortos."],
+ time:["OS en el tiempo","Barras: OS creadas por día (o por mes si el período pasa de 2 meses), en terminadas, canceladas y en curso; bajo cada fecha va el total. Con «% estados» cada barra muestra la proporción, con el % de terminadas escrito. La línea es el indicador que elijas, en % (eje derecho), con su meta punteada. Pasa el mouse o toca una barra para ver todo el detalle de ese día."],
+ est:["Estado de las OS","Cuántas OS hay en cada estado y su % sobre el total del período. Pasa el mouse o toca un color o una fila para destacarlo: el centro muestra su porcentaje."],
+ fdr:["Calidad de señal GPS (FDR mov)","Reparto de las OS que tienen FDR mov: bien (1 a 120 s), más de 120 s y 0 (sin señal), con el % de cada uno. Al centro, el % bien. Las OS sin FDR mov no se cuentan."],
+ grpC:["Por cliente","Los clientes con OS en el período. «Mostrar» elige cuántos ver; «Ordenar por» los ordena por cantidad o por un porcentaje (para los % solo entran los que tienen 10 OS o más, así uno con 2 OS no queda primero). Toca un cliente en los gráficos para filtrar todo el reporte por él."],
+ grpT:["Por transportista","Los transportistas con OS en el período. «Mostrar» elige cuántos ver; «Ordenar por» los ordena por cantidad o por un porcentaje (para los % solo entran los que tienen 10 OS o más). Toca un transportista en los gráficos para filtrar todo el reporte por él."],
+ bars:["Barras de OS","Cada barra son las OS de uno, divididas por calidad del FDR mov: bien, más de 120 s, 0 y sin FDR mov. Dentro de la barra va el % de sus OS en cada parte. A la derecha, el total de OS y el % de FDR mov bien (sobre las que tienen FDR mov), con el color de la meta. «Cantidad de OS» hace las barras proporcionales a las OS; «100 %» las deja del mismo largo para comparar proporciones."],
+ pct:["FDR mov bien y cumplimiento","Dos barras por cada uno: arriba el FDR mov bien (color según la meta), abajo el cumplimiento de vueltas. La escala llega a 150 % y las rayas punteadas marcan las metas: 90 % para FDR mov y 100 % para vueltas. A la derecha van los dos valores."],
+ tabla:["Tabla","Todos los del período con sus números. Toca un encabezado para ordenar (otra vez para invertir). Las celdas de color siguen las metas: ✔ verde cumple, ⚠ amarillo cerca, ✖ rojo bajo. La primera fila es el total del período."],
+ rk:["Ranking de sucursales","Las sucursales ordenadas por el indicador que elijas, con medalla para las 3 primeras. La barra lleva el color de la meta y la raya punteada marca la meta. Toca una sucursal para filtrar todo el reporte por ella."]
+};
+const ib=(k,l)=>`<button class="inf" type="button" data-i="${k}" aria-label="Qué es: ${esc(l)}">i</button>`;
+const tip=$("tip");let tipBtn=null;
+function openTip(b){
+ const d=INFO[b.dataset.i];if(!d)return;
+ if(tipBtn===b){closeTip();return}
+ if(tipBtn)tipBtn.setAttribute("aria-expanded","false");
+ tipBtn=b;b.setAttribute("aria-expanded","true");
+ $("tipH").textContent=d[0];$("tipP").textContent=d[1];
+ tip.classList.remove("on");tip.style.left="0px";tip.style.top="0px";
+ const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+ let x=Math.min(Math.max(12,r.left-18),innerWidth-w-12),y=r.bottom+10;
+ if(y+h>innerHeight-12)y=Math.max(12,r.top-h-10);
+ tip.style.left=x+"px";tip.style.top=y+"px";
+ requestAnimationFrame(()=>{if(tipBtn===b)tip.classList.add("on")});
+}
+function closeTip(){if(!tipBtn)return;tipBtn.setAttribute("aria-expanded","false");tipBtn=null;tip.classList.remove("on")}
+$("tipX").addEventListener("click",()=>{const b=tipBtn;closeTip();if(b)b.focus()});
+
+/* ---------- hover / tap detail on charts ---------- */
+const tt=$("tt");let ttPin=false,ttEl=null,lastPT="mouse";
+const CUR={C:[],T:[],R:[]};
+const FL={s:"sucursal",c:"cliente",t:"transportista"};
+function ttFor(el){
+ const [k,i]=el.dataset.tt.split(":"),x=k==="tm"?R&&R.tm[+i]:CUR[k]&&CUR[k][+i];if(!x)return "";
+ const L=(c,l,v)=>`<div class="l"><span>${c?`<i class="k" style="background:${c}"></i>`:""}${l}</span><b>${v}</b></div>`;
+ const part=n=>`${fN(n)} <small>(${pc(x.os?n/x.os*100:null)})</small>`;
+ let h=`<b>${esc(k==="R"?x.name.replace(/^ULOG - /,""):x.name)}</b>`+L("","OS",fN(x.os))+L("var(--cTer)","Terminadas",part(x.ter))+L("var(--cCan)","Canceladas",part(x.can))+L("var(--cCur)","En curso",part(x.cur))
+  +L("var(--cOk)","FDR mov bien",`${pc(x.fOkP)} <small>${fN(x.fOk)}/${fN(x.fN)}</small>`)+L("var(--cHi)","FDR mov &gt; 120 s",pc(x.fHiP))+L("var(--cZero)","FDR mov 0",pc(x.fZeroP))
+  +L(CUM_C,"Cumplimiento vueltas",`${pc(x.cum)}${x.vm?` <small>${fN(x.vr)}/${fN(x.vm)}</small>`:""}`);
+ const f=el.dataset.f;
+ if(f){const on=F[f]===el.dataset.v;
+  h+=ttPin?`<button type="button" data-fk="${f}" data-fv="${esc(el.dataset.v)}">${on?"Quitar el filtro":"Filtrar por este "+FL[f]}</button>`:`<div class="h">${on?"Clic para quitar el filtro":"Clic para filtrar por este "+FL[f]}</div>`}
+ return h;
+}
+function placeTT(cx,cy){
+ const w=tt.offsetWidth,h=tt.offsetHeight;
+ let x=cx+14,y=cy+14;
+ if(x+w>innerWidth-8)x=Math.max(8,cx-w-14);
+ if(y+h>innerHeight-8)y=Math.max(8,cy-h-14);
+ tt.style.left=x+"px";tt.style.top=y+"px";
+}
+function showTT(el,cx,cy,pin){
+ ttPin=pin;const h=ttFor(el);if(!h){hideTT();return}
+ if(ttEl&&ttEl!==el)ttEl.classList.remove("on");
+ ttEl=el;el.classList.add("on");
+ tt.innerHTML=h;tt.classList.toggle("pin",pin);placeTT(cx,cy);tt.classList.add("on");
+}
+function hideTT(){tt.classList.remove("on","pin");ttPin=false;if(ttEl){ttEl.classList.remove("on");ttEl=null}}
+addEventListener("scroll",()=>{hideTT();closeTip()},{passive:true});
+document.addEventListener("pointerdown",e=>{lastPT=e.pointerType||"mouse"},true);
+document.addEventListener("pointerover",e=>{
+ if(e.pointerType==="touch")return;
+ const d=e.target.closest(".donut");document.querySelectorAll(".donut.hl").forEach(x=>{if(x!==d)hl(x,null)});
+ if(d){const s=e.target.closest("[data-seg]");hl(d,s?s.dataset.seg:null)}
+ if(ttPin)return;
+ const el=e.target.closest("[data-tt]");if(!el){if(ttEl)hideTT();return}
+ if(el!==ttEl)showTT(el,e.clientX,e.clientY,false);
+});
+document.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"&&!ttPin&&ttEl)placeTT(e.clientX,e.clientY)},{passive:true});
+document.addEventListener("click",e=>{
+ const b=e.target.closest(".inf");if(b){openTip(b);return}
+ if(tipBtn&&!tip.contains(e.target))closeTip();
+ const fb=e.target.closest("[data-fk]");if(fb){setFilter(fb.dataset.fk,fb.dataset.fv);hideTT();return}
+ if(tt.contains(e.target))return;
+ const s=e.target.closest(".donut [data-seg]");
+ if(s&&lastPT==="touch"){const d=s.closest(".donut");hl(d,s.classList.contains("on")?null:s.dataset.seg);return}
+ const el=e.target.closest("[data-tt]");
+ if(!el){if(ttPin)hideTT();return}
+ if(lastPT==="touch"){if(ttPin&&ttEl===el)hideTT();else showTT(el,e.clientX,e.clientY,true);return}
+ if(el.dataset.f){setFilter(el.dataset.f,el.dataset.v);hideTT()}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){hideTT();if(tipBtn){const b=tipBtn;closeTip();b.focus()}}});
+
+/* ---------- filter from a chart ---------- */
+function setFilter(k,v){
+ const sel={s:"fS",c:"fC",t:"fT"}[k];if(!sel)return;
+ F[k]=F[k]===v?"":v;$(sel).value=F[k];saveF();update();
+ $("mX").textContent=F[k]?`Filtrado por ${FL[k]} ${v.replace(/^ULOG - /,"")}. Quítalo con la ✕ de la etiqueta azul.`:`Filtro de ${FL[k]} quitado.`;
+}
+function chips(){
+ $("chips").innerHTML=[["s","Sucursal"],["c","Cliente"],["t","Transportista"]].filter(([k])=>F[k]).map(([k,l])=>`<button type="button" class="chip" data-clr="${k}" aria-label="Quitar filtro de ${l.toLowerCase()}">${l}: ${esc(F[k].replace(/^ULOG - /,""))}<i aria-hidden="true">✕</i></button>`).join("");
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-clr]");if(b)setFilter(b.dataset.clr,F[b.dataset.clr])});
+
+/* ---------- numbers that count up to their new value ---------- */
+const fmtV=(v,f)=>v==null||!isFinite(v)?"—":f==="p"?pc(v):f==="f1"?f1(v):f==="s"?fN(v)+" s":f==="hm"?hm(v):fN(v);
+const LASTV={};
+function countUp(){
+ const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ document.querySelectorAll("#tiles b[data-v]").forEach(b=>{
+  const to=parseFloat(b.dataset.v),k=b.dataset.k,f=b.dataset.f;if(!isFinite(to))return;
+  const from=LASTV[k]??0;LASTV[k]=to;if(still||from===to)return;
+  const t0=performance.now(),D=700;
+  const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);b.textContent=fmtV(from+(to-from)*e,f);if(p<1)requestAnimationFrame(step)};
+  b.textContent=fmtV(from,f);requestAnimationFrame(step);
+ });
+}
 
 /* ---------- render ---------- */
 function update(){
  if(!D)return;
+ hideTT();
  R=compute(); const T=R.T;
  const per=`${F.d?dmy(fromIso(F.d)):"—"} al ${F.h?dmy(fromIso(F.h)):"—"}`;
  const flt=[F.s&&`Sucursal ${F.s}`,F.c&&`Cliente ${F.c}`,F.t&&`Transportista ${F.t}`].filter(Boolean).join(" · ");
  $("dTitle").textContent=`OS creadas del ${per}${flt?" · "+flt:""}`;
  $("sub").textContent=`${fN(D.n)} OS en el archivo · período ${per}`;
- const tile=(lbl,val,cls,sub,vc)=>`<div class="tile ${cls||""}"><small title="${esc(lbl)}">${esc(lbl)}</small><b class="${vc||""}">${val}</b><span>${sub||"&nbsp;"}</span></div>`;
+ chips();
+ // key, label, value, format, colour class, note, status class, meter [value, goal]
+ const tile=(k,lbl,v,f,cls,sub,vc,m)=>`<div class="tile ${cls||""}"><small><span title="${esc(lbl)}">${esc(lbl)}</span>${ib(k,lbl)}</small><div class="tv ${vc||""}"><b data-k="${k}" data-v="${v??""}" data-f="${f}">${fmtV(v,f)}</b>${m?`<i class="mt" aria-hidden="true"><i style="width:${m[0]==null?0:Math.min(100,Math.max(0,m[0])).toFixed(1)}%"></i>${m[1]!=null?`<u style="left:${m[1]}%"></u>`:""}</i>`:""}<span>${sub||"&nbsp;"}</span></div></div>`;
+ const terP=T.os?T.ter/T.os*100:null;
  $("tiles").innerHTML=!T.os?"":[
-  tile("OS del período",fN(T.os),"b",`${fN(R.cli.length)} clientes · ${fN(R.tra.length)} transp.`),
-  tile("Terminadas",fN(T.ter),"g",pc(T.os?T.ter/T.os*100:null)),
-  tile("Canceladas",fN(T.can),"r",pc(T.canP),cCan(T.canP)),
-  tile("En curso",fN(T.cur),"k",Object.entries(T.est).filter(([k])=>EST[k]==="cur").map(([k,n])=>`${D.dict.est[k]} ${fN(n)}`).join(" · ")||"Asignado / En ruta"),
-  tile("Cumplimiento vueltas",pc(T.cum),"",`${fN(T.vr)} de ${fN(T.vm)} vueltas`,cCum(T.cum)),
-  tile("Velocidad promedio",T.vel==null?"—":f1(T.vel),"b","km/h · OS terminadas"),
-  tile("FDR mov bien (1–120 s)",pc(T.fOkP),"",`${fN(T.fOk)} de ${fN(T.fN)} OS con FDR mov`,cFdr(T.fOkP)),
-  tile("FDR mov > 120 s",pc(T.fHiP),"y",`${fN(T.fHi)} OS`),
-  tile("FDR mov 0 (sin señal)",pc(T.fZeroP),"r",`${fN(T.fZero)} OS`),
-  tile("Sin FDR mov",fN(T.os-T.fN),"k","OS que no iniciaron viaje"),
-  tile("FDR mov mediano",T.fmMed==null?"—":fN(T.fmMed)+" s","k","segundos entre señales"),
-  tile("Duración mediana",hm(T.dur),"b","del viaje · terminadas")].join("");
+  tile("os","OS del período",T.os,"n","b",`${fN(R.cli.length)} clientes · ${fN(R.tra.length)} transp.`),
+  tile("ter","Terminadas",T.ter,"n","g",`${pc(terP)} del total`,"",[terP]),
+  tile("can","Canceladas",T.can,"n","r",`${pc(T.canP)} cancelación · meta ≤ 5 %`,cCan(T.canP),[T.canP,5]),
+  tile("cur","En curso",T.cur,"n","k",Object.entries(T.est).filter(([k])=>EST[k]==="cur").map(([k,n])=>`${D.dict.est[k]} ${fN(n)}`).join(" · ")||"Asignado / En ruta"),
+  tile("cum","Cumplimiento vueltas",T.cum,"p","",`${fN(T.vr)} de ${fN(T.vm)} vueltas · meta 100 %`,cCum(T.cum),[T.cum,null]),
+  tile("vel","Velocidad promedio",T.vel,"f1","b","km/h · OS terminadas"),
+  tile("fOk","FDR mov bien (1–120 s)",T.fOkP,"p","",`${fN(T.fOk)} de ${fN(T.fN)} OS · meta 90 %`,cFdr(T.fOkP),[T.fOkP,90]),
+  tile("fHi","FDR mov > 120 s",T.fHiP,"p","y",`${fN(T.fHi)} OS`,"",[T.fHiP]),
+  tile("fZero","FDR mov 0 (sin señal)",T.fZeroP,"p","r",`${fN(T.fZero)} OS`,"",[T.fZeroP]),
+  tile("sinF","Sin FDR mov",T.os-T.fN,"n","k",`${T.os?pc((T.os-T.fN)/T.os*100):"—"} · no iniciaron viaje`),
+  tile("fMed","FDR mov mediano",T.fmMed,"s","k","segundos entre señales · bien ≤ 120"),
+  tile("dur","Duración mediana",T.dur,"hm","b","del viaje · terminadas")].join("");
+ countUp();
  if(!T.os){
   for(const id of ["chTime","chEst","chFdr","chCli","chCli2","chTra","chTra2","chRk"])$(id).innerHTML='<div class="empty">Sin OS en el período.</div>';
   $("tiles").innerHTML='<div class="empty" style="grid-column:1/-1">No hay OS con estos filtros. Amplía el período o quita un filtro.</div>';
+  $("gC").textContent=$("gT").textContent="";CUR.C=[];CUR.T=[];
   table("C",[]);table("T",[]);paintRank();return;
  }
  $("hTime").textContent=R.byMonth?"OS por mes":"OS por día";
  chartTime(); chartEst(); chartFdr();
- const top=a=>[...a].sort((x,y)=>y.os-x.os).slice(0,10);
- $("chCli").innerHTML=hbarFdr(top(R.cli)); $("chCli2").innerHTML=hbarPct(top(R.cli));
- $("chTra").innerHTML=hbarFdr(top(R.tra)); $("chTra2").innerHTML=hbarPct(top(R.tra));
+ paintGroup("C"); paintGroup("T");
  table("C",R.cli); table("T",R.tra); paintRank();
 }
 
+const LN={fOkP:["FDR mov bien","#00B050",90],cum:["Cumplimiento de vueltas",CUM_C,100],canP:["Cancelación","#C00000",5]};
 function chartTime(){
  // drawn at the real width of the box so the labels keep their size on the phone
- const L=R.tm, W=Math.max(320,Math.round($("chTime").clientWidth||640)), H=W<500?210:230, pl=40, pr=40, pt=12, pb=34, iw=W-pl-pr, ih=H-pt-pb;
- const mx=Math.max(1,...L.map(x=>x.os)), step=Math.pow(10,Math.floor(Math.log10(mx))), top=Math.ceil(mx/step)*step||1;
- const bw=iw/L.length, w=Math.max(2,bw*.7), every=Math.ceil(L.length/Math.max(4,Math.floor(iw/48)));
- let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OS por período, terminadas, canceladas y en curso, con el porcentaje de FDR mov bien">`;
- for(let k=0;k<=4;k++){const y=pt+ih-ih*k/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${fN(top*k/4)}</text><text x="${W-pr+6}" y="${y+4}">${k*25}%</text>`}
- const pts=[];
- L.forEach((x,i)=>{const cx=pl+bw*i+bw/2;let y=pt+ih;
-  for(const [k,c] of [["ter","var(--cTer)"],["can","var(--cCan)"],["cur","var(--cCur)"]]){const h=ih*x[k]/top;if(h>0){y-=h;s+=`<rect x="${(cx-w/2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"><title>${esc(x.name)}: ${fN(x[k])} ${k==="ter"?"terminadas":k==="can"?"canceladas":"en curso"}</title></rect>`}}
-  if(x.fOkP!=null)pts.push([cx,pt+ih-ih*x.fOkP/100,x]);
-  if(i%every===0)s+=`<text x="${cx}" y="${H-pb+16}" text-anchor="middle">${esc(x.name)}</text>`;
+ const L=R.tm, pm=F.tmM==="p", lk=LN[F.tmL]?F.tmL:"fOkP", [lName,lCol,goal]=LN[lk];
+ const W=Math.max(320,Math.round($("chTime").clientWidth||640)), H=W<500?240:262, pl=44, pr=42, pt=16, pb=48, iw=W-pl-pr, ih=H-pt-pb;
+ let top=100;
+ if(!pm){const mx=Math.max(1,...L.map(x=>x.os)),st=Math.pow(10,Math.floor(Math.log10(mx)));top=Math.ceil(mx/st)*st||1}
+ const bw=iw/L.length, w=Math.max(2,bw*.7), every=Math.ceil(L.length/Math.max(4,Math.floor(iw/48))), roomy=bw>=34;
+ const yv=v=>pt+ih-ih*Math.max(0,Math.min(100,v))/100;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OS por ${R.byMonth?"mes":"día"} por estado, con la línea de ${lName}">`;
+ for(let k=0;k<=4;k++){const y=pt+ih-ih*k/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${pm?k*25+"%":fN(top*k/4)}</text>`+(Math.abs(y-yv(goal))<13?"":`<text x="${W-pr+6}" y="${y+4}">${k*25}%</text>`)}
+ L.forEach((x,i)=>{
+  const cx=pl+bw*i+bw/2;let y=pt+ih;
+  s+=`<g class="col" data-tt="tm:${i}"><rect class="hit" x="${(pl+bw*i).toFixed(1)}" y="${pt}" width="${bw.toFixed(1)}" height="${ih}"/>`;
+  for(const [k,c] of [["ter","var(--cTer)"],["can","var(--cCan)"],["cur","var(--cCur)"]]){
+   const v=pm?(x.os?x[k]/x.os*100:0):x[k],h=ih*v/top;
+   if(h>0){y-=h;s+=`<rect class="gb" style="animation-delay:${Math.min(i*14,420)}ms" x="${(cx-w/2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
+    if(pm&&k==="ter"&&h>=18&&w>=24)s+=`<text class="in" x="${cx.toFixed(1)}" y="${(y+13).toFixed(1)}" text-anchor="middle">${Math.round(v)}%</text>`}
+  }
+  s+="</g>";
+  if(i%every===0){s+=`<text x="${cx.toFixed(1)}" y="${H-pb+15}" text-anchor="middle">${esc(x.name)}</text>`;if(every===1)s+=`<text class="lab" x="${cx.toFixed(1)}" y="${H-pb+30}" text-anchor="middle">${fN(x.os)}</text>`}
  });
- if(pts.length>1)s+=`<polyline fill="none" stroke="var(--cOk)" stroke-width="2.2" points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`;
- pts.forEach(p=>{s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${L.length>40?1.6:3}" fill="var(--cOk)"><title>${esc(p[2].name)}: FDR mov bien ${pc(p[2].fOkP)}</title></circle>`});
+ if(every===1)s+=`<text x="${pl-6}" y="${H-pb+30}" text-anchor="end">OS</text>`;
+ // goal of the line
+ s+=`<line x1="${pl}" x2="${W-pr}" y1="${yv(goal).toFixed(1)}" y2="${yv(goal).toFixed(1)}" stroke="${lCol}" stroke-width="1.5" stroke-dasharray="5 4" stroke-opacity=".75" pointer-events="none"/><text class="gl" x="${W-pr+6}" y="${(yv(goal)+4).toFixed(1)}" style="fill:${lCol}">${goal}%</text>`;
+ const pts=[];L.forEach((x,i)=>{if(x[lk]!=null)pts.push([pl+bw*i+bw/2,yv(x[lk]),x[lk]])});
+ if(pts.length>1)s+=`<polyline class="ln" pathLength="1" fill="none" stroke="${lCol}" stroke-width="2.4" stroke-linejoin="round" pointer-events="none" points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`;
+ pts.forEach(p=>{s+=`<circle class="dot" pointer-events="none" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${L.length>40?1.8:3.2}" fill="${lCol}" stroke="var(--card)" stroke-width="1.2"/>`});
+ // the values of the line: every point when there is room, otherwise the last one, the highest and the lowest
+ let lab=pts.map((p,i)=>i);
+ if(!roomy&&pts.length){const vs=pts.map(p=>p[2]);lab=[...new Set([pts.length-1,vs.indexOf(Math.max(...vs)),vs.indexOf(Math.min(...vs))])]}
+ lab.forEach(i=>{const p=pts[i];let y=p[1]-8;if(y<pt+9)y=p[1]+16;s+=`<text class="pl" x="${p[0].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="fill:${lCol}">${bw>=50?f1(p[2]):Math.round(p[2])}%</text>`});
  s+="</svg>";
- $("chTime").innerHTML=s+`<div class="leg" style="margin-top:6px"><span><i style="background:var(--cTer)"></i>Terminadas</span><span><i style="background:var(--cCan)"></i>Canceladas</span><span><i style="background:var(--cCur)"></i>En curso</span><span><i style="background:var(--cOk)"></i>% FDR mov bien (eje derecho)</span></div>`;
+ $("chTime").innerHTML=s+`<div class="leg" style="margin-top:6px"><span><i style="background:var(--cTer)"></i>Terminadas</span><span><i style="background:var(--cCan)"></i>Canceladas</span><span><i style="background:var(--cCur)"></i>En curso</span><span><i style="background:${lCol}"></i>% ${esc(lName)} (eje derecho)</span><span style="color:${lCol}">┅ meta ${goal} % (eje derecho)</span>${roomy?"":"<span>Valores: último, más alto y más bajo</span>"}</div>`;
 }
-function donut(parts,center,sub){
- const tot=parts.reduce((s,p)=>s+p[1],0)||1;let a=0;
- const g=parts.filter(p=>p[1]>0).map(p=>{const b=a+p[1]/tot*360;const r=`${p[2]} ${a.toFixed(2)}deg ${b.toFixed(2)}deg`;a=b;return r}).join(",")||"var(--cNo) 0deg 360deg";
- return `<div class="donut"><div class="ring" style="background:conic-gradient(${g})"><span>${center}<small>${sub}</small></span></div><div class="leg col">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${esc(p[0])}: <b>${fN(p[1])}</b> (${f1(p[1]/tot*100)} %)</span>`).join("")}</div></div>`;
+function donut(parts,center,sub,label){
+ const tot=parts.reduce((s,p)=>s+p[1],0)||1, R0=52, cx=74;
+ let off=0,arcs="",labs="";
+ parts.forEach((p,i)=>{if(!(p[1]>0))return;const v=p[1]/tot*100;
+  arcs+=`<circle class="sg" data-seg="${i}" r="${R0}" cx="${cx}" cy="${cx}" fill="none" stroke="${p[2]}" stroke-width="22" pathLength="100" stroke-dasharray="${v.toFixed(3)} ${(100-v).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}" transform="rotate(-90 ${cx} ${cx})"></circle>`;
+  if(v>=6){const a=(off+v/2)/100*2*Math.PI-Math.PI/2;labs+=`<text class="dp" x="${(cx+R0*Math.cos(a)).toFixed(1)}" y="${(cx+R0*Math.sin(a)+3.5).toFixed(1)}">${Math.round(v)}%</text>`}
+  off+=v});
+ if(!arcs)arcs=`<circle r="${R0}" cx="${cx}" cy="${cx}" fill="none" stroke="var(--cNo)" stroke-width="22"/>`;
+ return `<div class="donut" data-c="${esc(center)}" data-s="${esc(sub)}"><svg viewBox="0 0 148 148" role="img" aria-label="${esc(label)}">${arcs}${labs}<text class="dc1" x="${cx}" y="${cx+4}">${esc(center)}</text><text class="dc2" x="${cx}" y="${cx+19}">${esc(sub)}</text></svg>
+  <div class="lgs">${parts.map((p,i)=>{const v=p[1]/tot*100;return `<div class="lg" data-seg="${i}" data-p="${f1(v)} %" data-n="${esc(p[0])}"><i style="background:${p[2]}"></i><span class="nm">${esc(p[0])}</span><b>${fN(p[1])}</b><em>${f1(v)} %</em><span class="pb"><span style="width:${v.toFixed(1)}%;background:${p[2]};animation-delay:${i*60}ms"></span></span></div>`}).join("")}</div></div>`;
+}
+function hl(d,k){
+ d.classList.toggle("hl",k!=null);
+ d.querySelectorAll("[data-seg]").forEach(e=>e.classList.toggle("on",e.dataset.seg===k));
+ const c=d.querySelector(".dc1"),s=d.querySelector(".dc2"),r=k!=null&&d.querySelector(`.lg[data-seg="${k}"]`);
+ c.textContent=r?r.dataset.p:d.dataset.c; s.textContent=r?(r.dataset.n.length>16?r.dataset.n.slice(0,15)+"…":r.dataset.n):d.dataset.s;
 }
 function chartEst(){
  const T=R.T, col={ter:"var(--cTer)",can:"var(--cCan)"}, curC=["#A5A5A5","#FFC000","#7F7F7F","#5B9BD5"];let ci=0;
  const parts=Object.entries(T.est).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[D.dict.est[k],n,col[EST[k]]||curC[ci++%curC.length]]);
- $("chEst").innerHTML=donut(parts,fN(T.os),"OS");
+ $("chEst").innerHTML=donut(parts,fN(T.os),"OS","OS por estado");
 }
 function chartFdr(){
  const T=R.T;
- $("chFdr").innerHTML=donut([["Bien (1–120 s)",T.fOk,"var(--cOk)"],["Más de 120 s",T.fHi,"var(--cHi)"],["0 (sin señal)",T.fZero,"var(--cZero)"]],pc(T.fOkP),"FDR mov bien")
-  +`<p class="hint" style="margin:10px 0 0">${fN(T.os-T.fN)} OS sin FDR mov (no iniciaron viaje) no se cuentan. FDR mov mediano: ${T.fmMed==null?"—":fN(T.fmMed)+" s"}.</p>`;
+ $("chFdr").innerHTML=donut([["Bien (1–120 s)",T.fOk,"var(--cOk)"],["Más de 120 s",T.fHi,"var(--cHi)"],["0 (sin señal)",T.fZero,"var(--cZero)"]],pc(T.fOkP),"FDR mov bien","Calidad del FDR mov")
+  +`<p class="hint" style="margin:10px 0 0">Sobre ${fN(T.fN)} OS con FDR mov. ${fN(T.os-T.fN)} OS sin FDR mov (no iniciaron viaje) no se cuentan. FDR mov mediano: <b>${T.fmMed==null?"—":fN(T.fmMed)+" s"}</b>.</p>`;
 }
-function hbarFdr(list){
- if(!list.length)return '<div class="empty">Sin datos.</div>';
+
+/* ---------- por cliente / por transportista ---------- */
+const ORD={os:["Más OS","os",-1],fOkPd:["Mejor FDR mov bien","fOkP",-1],fOkPa:["Peor FDR mov bien","fOkP",1],cumd:["Mejor cumplimiento","cum",-1],cuma:["Peor cumplimiento","cum",1],canPd:["Más cancelación","canP",-1]};
+const MINOS=10;
+document.querySelectorAll('.ctl select[data-o="ord"]').forEach(s=>{s.innerHTML=Object.entries(ORD).map(([k,o])=>`<option value="${k}">${o[0]}</option>`).join("")});
+function pickTop(list,g){const o=ORD[g.ord]||ORD.os;const L=o[1]==="os"?list:list.filter(x=>x.os>=MINOS&&x[o[1]]!=null);return sortBy(L,o[1],o[2]).slice(0,+g.top||10)}
+function paintGroup(id){
+ const g=F.g[id], list=id==="C"?R.cli:R.tra, top=pickTop(list,g), o=ORD[g.ord]||ORD.os, nm=id==="C"?"cliente":"transportista", Nm=id==="C"?"Cli":"Tra";
+ CUR[id]=top;
+ $("h"+Nm).textContent=`OS por ${nm} (${top.length}${g.ord==="os"?" con más OS":", "+o[0][0].toLowerCase()+o[0].slice(1)})`;
+ $("ch"+Nm).innerHTML=hbarFdr(top,g.mode,id); $("ch"+Nm+"2").innerHTML=hbarPct(top,id);
+ $("g"+id).textContent=g.ord==="os"?`Mostrando ${top.length} de ${fN(list.length)} ${nm}s.`:`Mostrando ${top.length}: solo ${nm}s con ${MINOS} OS o más, para que el porcentaje sea comparable.`;
+}
+const FK={C:"c",T:"t",R:"s"};
+function rowAttr(id,i,x){return `data-tt="${id}:${i}"`+(x.name!=="(sin dato)"?` data-f="${FK[id]}" data-v="${esc(x.name)}"`:"")}
+const selC=(id,x)=>F[FK[id]]&&F[FK[id]]===x.name?" sel":"";
+function hbarFdr(list,mode,id){
+ if(!list.length)return '<div class="empty">Ninguno con este orden (se necesitan 10 OS o más).</div>';
  const mx=Math.max(...list.map(x=>x.os));
- return `<div class="hb">${list.map(x=>{const seg=[[x.fOk,"var(--cOk)","FDR mov bien"],[x.fHi,"var(--cHi)","FDR mov > 120 s"],[x.fZero,"var(--cZero)","FDR mov 0"],[x.os-x.fN,"var(--cNo)","sin FDR mov"]];
-  return `<div class="r"><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="bk" style="width:${(x.os/mx*100).toFixed(1)}%">${seg.filter(s=>s[0]>0).map(s=>`<span style="width:${(s[0]/x.os*100).toFixed(2)}%;background:${s[1]}" title="${s[2]}: ${fN(s[0])}"></span>`).join("")}</span><span class="v">${fN(x.os)}</span></div>`}).join("")}</div>
-  <div class="leg" style="margin-top:8px"><span><i style="background:var(--cOk)"></i>FDR mov bien</span><span><i style="background:var(--cHi)"></i>FDR mov &gt; 120 s</span><span><i style="background:var(--cZero)"></i>FDR mov 0</span><span><i style="background:var(--cNo)"></i>Sin FDR mov</span></div>`;
+ return `<div class="hb">${list.map((x,i)=>{const bw=mode==="p"?100:x.os/mx*100;
+  const seg=[[x.fOk,"var(--cOk)",""],[x.fHi,"var(--cHi)",""],[x.fZero,"var(--cZero)",""],[x.os-x.fN,"var(--cNo)","lt"]];
+  return `<div class="r${selC(id,x)}" ${rowAttr(id,i,x)}><span class="n">${esc(x.name)}</span><span class="trk"><span class="bk" style="width:${bw.toFixed(1)}%;animation-delay:${i*35}ms">${seg.map(s=>{if(!(s[0]>0))return "";const w=s[0]/x.os*100;return `<span class="${s[2]}" style="width:${w.toFixed(2)}%;background:${s[1]}">${w*bw/100>=11?Math.round(w)+"%":""}</span>`}).join("")}</span></span><span class="v"><span>${fN(x.os)} <small>OS</small></span><em class="pill ${cFdr(x.fOkP)}">${pc(x.fOkP)} bien</em></span></div>`}).join("")}</div>
+  <div class="leg" style="margin-top:8px"><span><i style="background:var(--cOk)"></i>FDR mov bien</span><span><i style="background:var(--cHi)"></i>FDR mov &gt; 120 s</span><span><i style="background:var(--cZero)"></i>FDR mov 0</span><span><i style="background:var(--cNo)"></i>Sin FDR mov</span><span>Dentro: % de sus OS · derecha: % FDR mov bien</span></div>`;
 }
-const SC={ok:"#00B050",ven:"#FFC000",bad:"#C00000","":"var(--cNo)"};
-function hbarPct(list){
- if(!list.length)return '<div class="empty">Sin datos.</div>';
- const bar=(v,c,t)=>`<span class="bk" style="height:9px"><span style="width:${v==null?0:Math.min(100,v/1.5).toFixed(1)}%;background:${c}" title="${t}"></span></span>`;
- return `<div class="hb">${list.map(x=>`<div class="r"><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span style="display:grid;gap:3px">${bar(x.fOkP,SC[cFdr(x.fOkP)],"FDR mov bien "+pc(x.fOkP))}${bar(x.cum,"var(--cTer)","Cumplimiento "+pc(x.cum))}</span><span class="v" style="font-size:11.5px;line-height:1.25">${pc(x.fOkP)}<br><span style="color:var(--cTer)">${pc(x.cum)}</span></span></div>`).join("")}</div>
-  <div class="leg" style="margin-top:8px"><span><i style="background:#00B050"></i>FDR mov bien (color según meta)</span><span><i style="background:var(--cTer)"></i>Cumplimiento de vueltas</span><span>Escala hasta 150 %</span></div>`;
+function hbarPct(list,id){
+ if(!list.length)return '<div class="empty">Ninguno con este orden (se necesitan 10 OS o más).</div>';
+ const trk=(v,c,goal,i)=>`<span class="trk sm"><span class="fill" style="width:${v==null?0:Math.min(100,v/1.5).toFixed(1)}%;background:${c};animation-delay:${i*35}ms"></span><u style="left:${(goal/1.5).toFixed(2)}%"></u></span>`;
+ return `<div class="hb">${list.map((x,i)=>`<div class="r${selC(id,x)}" ${rowAttr(id,i,x)}><span class="n">${esc(x.name)}</span><span class="two">${trk(x.fOkP,SC[cFdr(x.fOkP)],90,i)}${trk(x.cum,CUM_C,100,i)}</span><span class="v"><em class="pill ${cFdr(x.fOkP)}">FDR ${pc(x.fOkP)}</em><em class="pill ${cCum(x.cum)}">Vueltas ${pc(x.cum)}</em></span></div>`).join("")}</div>
+  <div class="leg" style="margin-top:8px"><span><i style="background:#00B050"></i>FDR mov bien (color según meta)</span><span><i style="background:${CUM_C}"></i>Cumplimiento de vueltas</span><span>┆ meta: 90 % FDR · 100 % vueltas</span><span>Escala hasta 150 %</span></div>`;
 }
 
 /* ---------- tables ---------- */
@@ -249,15 +426,33 @@ for(const id of ["C","T"]){
  $("m"+id).addEventListener("click",()=>{TS[id].all=!TS[id].all;if(R)table(id,id==="C"?R.cli:R.tra)});
 }
 
+/* ---------- chart controls ---------- */
+function markMini(){
+ document.querySelectorAll("#tmM button").forEach(b=>b.classList.toggle("on",b.dataset.val===(F.tmM||"n")));
+ document.querySelectorAll(".ctl").forEach(c=>c.querySelectorAll("button[data-o]").forEach(b=>b.classList.toggle("on",b.dataset.val===F.g[c.dataset.g].mode)));
+}
+$("tmM").addEventListener("click",e=>{const b=e.target.closest("button[data-val]");if(!b)return;F.tmM=b.dataset.val;saveF();markMini();if(R&&R.T.os)chartTime()});
+$("tmL").value=LN[F.tmL]?F.tmL:"fOkP";
+$("tmL").addEventListener("change",e=>{F.tmL=e.target.value;saveF();if(R&&R.T.os)chartTime()});
+document.querySelectorAll(".ctl").forEach(c=>{const id=c.dataset.g;
+ c.querySelectorAll("select[data-o]").forEach(s=>{s.value=F.g[id][s.dataset.o];if(!s.value){s.selectedIndex=0;F.g[id][s.dataset.o]=s.value}
+  s.addEventListener("change",()=>{F.g[id][s.dataset.o]=s.value;saveF();if(R&&R.T.os)paintGroup(id)})});
+ c.addEventListener("click",e=>{const b=e.target.closest("button[data-o]");if(!b)return;F.g[id].mode=b.dataset.val;saveF();markMini();if(R&&R.T.os)paintGroup(id)});
+});
+markMini();
+
 /* ---------- ranking de sucursales ---------- */
-const RK={fOk:["fOkP",-1,"FDR mov bien por sucursal",x=>pc(x.fOkP),x=>x.fOkP,cFdr],cum:["cum",-1,"Cumplimiento de vueltas por sucursal",x=>pc(x.cum),x=>x.cum,cCum],os:["os",-1,"OS por sucursal",x=>fN(x.os),x=>x.os,()=>""],can:["canP",1,"Cancelación por sucursal (menor es mejor)",x=>pc(x.canP),x=>x.canP,cCan],fMed:["fmMed",1,"FDR mov mediano por sucursal (menor es mejor)",x=>x.fmMed==null?"—":fN(x.fmMed)+" s",x=>x.fmMed,v=>v==null?"":v<=60?"ok":v<=120?"ven":"bad"]};
+// field, direction, title, value text, value, colour, goal
+const RK={fOk:["fOkP",-1,"FDR mov bien por sucursal",x=>pc(x.fOkP),x=>x.fOkP,cFdr,90],cum:["cum",-1,"Cumplimiento de vueltas por sucursal",x=>pc(x.cum),x=>x.cum,cCum,100],os:["os",-1,"OS por sucursal",x=>fN(x.os),x=>x.os,()=>"",null],can:["canP",1,"Cancelación por sucursal (menor es mejor)",x=>pc(x.canP),x=>x.canP,cCan,5],fMed:["fmMed",1,"FDR mov mediano por sucursal (menor es mejor)",x=>x.fmMed==null?"—":fN(x.fmMed)+" s",x=>x.fmMed,v=>v==null?"":v<=60?"ok":v<=120?"ven":"bad",120]};
 function rankList(){const r=RK[F.rk]||RK.fOk;return sortBy(R?R.suc:[],r[0],r[1])}
 function paintRank(){
  const r=RK[F.rk]||RK.fOk, list=rankList();
+ CUR.R=list;
  $("hRk").textContent=r[2];
  if(!list.length){$("chRk").innerHTML='<div class="empty">Sin OS en el período.</div>';$("tR").innerHTML="";return}
- const vals=list.map(r[4]).filter(v=>v!=null), mx=Math.max(1,...vals);
- $("chRk").innerHTML=`<div class="hb">${list.map((x,i)=>{const v=r[4](x),c=r[5](v);return `<div class="r"><span class="n">${i+1}° ${esc(x.name.replace(/^ULOG - /,""))}</span><span class="bk"><span style="width:${v==null?0:(v/(F.rk==="fOk"||F.rk==="cum"?Math.max(100,mx):mx)*100).toFixed(1)}%;background:${c?SC[c]:"var(--cTer)"}"></span></span><span class="v">${r[3](x)}</span></div>`}).join("")}</div>`;
+ const vals=list.map(r[4]).filter(v=>v!=null), mx=Math.max(1,...vals), sc=F.rk==="fOk"||F.rk==="cum"?Math.max(100,mx):F.rk==="fMed"?Math.max(r[6],mx):mx;
+ $("chRk").innerHTML=`<div class="hb">${list.map((x,i)=>{const v=r[4](x),c=r[5](v);return `<div class="r${selC("R",x)}" ${rowAttr("R",i,x)}><span class="n">${i+1}° ${esc(x.name.replace(/^ULOG - /,""))}</span><span class="trk"><span class="fill" style="width:${v==null?0:(v/sc*100).toFixed(1)}%;background:${c?SC[c]:"var(--cTer)"};animation-delay:${i*40}ms"></span>${r[6]!=null?`<u style="left:${Math.min(100,r[6]/sc*100).toFixed(2)}%"></u>`:""}</span><span class="v"><em class="pill ${c}">${r[3](x)}</em><small>${fN(x.os)} OS</small></span></div>`}).join("")}</div>`
+  +(r[6]!=null?`<div class="leg" style="margin-top:8px"><span>┆ meta ${F.rk==="fMed"?"≤ 120 s":F.rk==="can"?"≤ 5 %":"≥ "+r[6]+" %"}</span><span>Color: verde cumple · amarillo cerca · rojo bajo</span></div>`:"");
  $("tR").innerHTML=`<thead><tr><th>#</th>${COLS.map(c=>`<th class="${c[0]==="name"?"l":""}">${c[0]==="name"?"Sucursal":c[1]}</th>`).join("")}</tr></thead><tbody>${list.map((x,i)=>rowHtml(x).replace("<tr>",`<tr><td class="c"><span class="medal${i<3?" m"+(i+1):""}">${i+1}</span></td>`)).join("")}${rowHtml({...R.T,name:"Total período"},"tot").replace('<tr class="tot">','<tr class="tot"><td></td>')}</tbody>`;
 }
 

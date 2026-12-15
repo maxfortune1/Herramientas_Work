@@ -16,7 +16,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
 h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
-.top .wrap,.steps ol{max-width:1240px}
+.top .wrap,.steps ol{max-width:1640px}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
@@ -44,8 +44,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .steps li.on{color:var(--blueT)}
 .steps li.done{color:var(--ink)}
 
-.shell{max-width:1240px;margin:0 auto;padding:0 16px;display:grid;gap:0 18px}
-@media(min-width:1024px){.shell{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}.pv{position:sticky;top:72px;max-height:calc(100vh - 168px);overflow:auto}}
+.shell{max-width:1640px;margin:0 auto;padding:0 16px;display:grid;gap:0 18px}
+/* on a computer the form keeps a fixed width and the slides take all the rest of the screen */
+@media(min-width:960px){.shell{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}.pv{position:sticky;top:72px;max-height:calc(100vh - 168px);overflow:auto;padding:14px}}
+@media(min-width:1400px){.shell{grid-template-columns:minmax(0,470px) minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
 .step{display:none}
 .step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
@@ -74,7 +76,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 /* lists of rows: factors, causes, commitments */
 .rows{display:flex;flex-direction:column;gap:8px}
 .fr{display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;gap:8px;align-items:center}
-@media(max-width:560px){#facs{gap:16px}.fr{grid-template-columns:34px minmax(0,1fr) 34px;row-gap:5px}.fr .tg{grid-column:2;grid-row:2;justify-self:start;min-height:36px}.fr .x{grid-column:3;grid-row:1}}
+/* the form column is narrow on every screen, so the Crítico button goes under the text */
+#facs{gap:16px}.fr{grid-template-columns:34px minmax(0,1fr) 34px;row-gap:5px}.fr .tg{grid-column:2;grid-row:2;justify-self:start;min-height:36px}.fr .x{grid-column:3;grid-row:1}
 .num{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;transition:background .2s}
 .num.crit{background:var(--red)}
 .tg{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;color:var(--mut);cursor:pointer;white-space:nowrap}
@@ -126,9 +129,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 .pv h2{font-size:18px;margin-bottom:2px}
 .pv .lead{margin:0 0 12px;color:var(--mut);font-size:13px}
 .slides{display:flex;flex-direction:column;gap:14px}
-.slides figure{margin:0}
+.slides figure{margin:0;cursor:zoom-in;border-radius:10px}
+.slides figure:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(hover:hover){.slides figure:hover svg{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 45%,transparent),0 12px 26px -20px rgba(11,47,78,.55)}}
 .slides svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 12px 26px -20px rgba(11,47,78,.55)}
 .slides figcaption{margin-top:5px;font-size:12px;font-weight:600;color:var(--mut)}
+/* one slide in big, over the whole screen */
+.zoom{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:rgba(8,20,30,.92);color:#fff}
+.zoom[open]{display:flex;flex-direction:column;animation:none}
+.zoom .zs{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+.zoom .zs svg{display:block;width:min(100%,calc((100dvh - 90px)*254/142.875));height:auto;border-radius:8px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+/* phone held upright: the slide is turned sideways so it uses the whole height of the screen */
+@media(orientation:portrait) and (max-width:760px){.zoom .zs{overflow:hidden;padding:0}.zoom .zs svg{flex:none;width:min(calc(100dvh - 96px),calc((100vw - 20px)*254/142.875));transform:rotate(90deg)}}
+.zoom .zb{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.35)}
+.zoom .zb span{flex:1;text-align:center;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zoom .zb button{min-height:46px;min-width:54px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.zoom .zb button[disabled]{opacity:.35;cursor:default}
+.zoom .zb .zc{background:#fff;color:#0B2F4E;border-color:#fff}
 
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
 .nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -252,7 +269,7 @@ dialog .row{margin-top:16px}
 
 <aside class="card pv" aria-labelledby="pvT">
 <h2 id="pvT">Así va quedando</h2>
-<p class="lead" id="pvL">Las láminas de este paso. Lo que falta aparece entre corchetes.</p>
+<p class="lead" id="pvL">Las láminas de este paso. Lo que falta aparece entre corchetes. Toca una lámina para verla en grande.</p>
 <div class="slides" id="slides"></div>
 </aside>
 </div>
@@ -262,6 +279,7 @@ dialog .row{margin-top:16px}
 <button class="btn pri" id="next" type="button">Siguiente →</button>
 </div></nav>
 
+<dialog id="zoom" class="zoom" aria-label="Lámina en grande"><div class="zs" id="zS"></div><div class="zb"><button type="button" id="zP" aria-label="Lámina anterior">←</button><span id="zC"></span><button type="button" id="zN" aria-label="Lámina siguiente">→</button><button type="button" class="zc" id="zX">Cerrar</button></div></dialog>
 <dialog id="dlg"><h3 style="font-size:20px">¿Empezar un reporte nuevo?</h3><p class="note">Se borrarán todos los datos y fotos de este reporte en este equipo.</p><div class="row"><button class="btn" id="dNo" type="button">Cancelar</button><button class="btn pri" id="dYes" type="button">Borrar y empezar</button></div></dialog>
 
 <script src="/reporte-mejora/app.js" defer></script>

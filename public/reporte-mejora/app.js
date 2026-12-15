@@ -266,12 +266,27 @@ function preview(now){
   if(!window.jspdf){pvT=setTimeout(run,200);return}
   const all=slideList(true),last=st.step===6;
   const html=all.map((sl,i)=>({sl,n:i+1})).filter(o=>last||o.sl.step===st.step)
-   .map(({sl,n})=>`<figure>${toSvg(sl.fn(n))}<figcaption>Lámina ${n} de ${all.length} · ${esc(sl.name)}</figcaption></figure>`).join("");
+   .map(({sl,n})=>`<figure tabindex="0" role="button" aria-label="Ver en grande la lámina ${n}: ${esc(sl.name)}">${toSvg(sl.fn(n))}<figcaption>Lámina ${n} de ${all.length} · ${esc(sl.name)}</figcaption></figure>`).join("");
   $("slides").innerHTML=html;
-  $("pvL").textContent=last?`Las ${all.length} láminas del reporte, tal como salen en el PDF.`:"Las láminas de este paso. Lo que falta aparece entre corchetes.";
+  $("pvL").textContent=last?`Las ${all.length} láminas del reporte, tal como salen en el PDF.`:"Las láminas de este paso. Lo que falta aparece entre corchetes. Toca una lámina para verla en grande.";
+  if($("zoom").open)zoomShow(zi);
  };
  if(now)run();else pvT=setTimeout(run,140);
 }
+
+/* ---------- one slide in big ---------- */
+let zi=0;
+const figs=()=>[...$("slides").querySelectorAll("figure")];
+function zoomShow(i){const f=figs();if(!f.length){$("zoom").close();return}zi=Math.max(0,Math.min(i,f.length-1));
+ $("zS").innerHTML=f[zi].querySelector("svg").outerHTML;$("zC").textContent=f[zi].querySelector("figcaption").textContent;
+ $("zP").disabled=zi===0;$("zN").disabled=zi===f.length-1}
+function zoomOpen(fig){zoomShow(figs().indexOf(fig));try{$("zoom").showModal()}catch(e){}}
+$("slides").addEventListener("click",e=>{const f=e.target.closest("figure");if(f)zoomOpen(f)});
+$("slides").addEventListener("keydown",e=>{const f=e.target.closest("figure");if(f&&(e.key==="Enter"||e.key===" ")){e.preventDefault();zoomOpen(f)}});
+$("zP").addEventListener("click",()=>zoomShow(zi-1));$("zN").addEventListener("click",()=>zoomShow(zi+1));$("zX").addEventListener("click",()=>$("zoom").close());
+$("zS").addEventListener("click",e=>{if(e.target===$("zS"))$("zoom").close()});
+$("zoom").addEventListener("keydown",e=>{if(e.key==="ArrowLeft")zoomShow(zi-1);else if(e.key==="ArrowRight")zoomShow(zi+1)});
+{let x0=null;$("zS").addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});$("zS").addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)zoomShow(zi+(dx<0?1:-1))})}
 
 /* ---------- form lists ---------- */
 function renderFac(){
