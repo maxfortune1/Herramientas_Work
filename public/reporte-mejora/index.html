@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de mejora</title>
+<meta name="description" content="Reporte de mejora con análisis de causa: llenas los datos y se arma el formato de láminas (factores, causas, Ishikawa 6M, compromisos, fotos e incidentes) en PDF.">
+<script src="/vendor/jspdf.umd.min.js" defer></script>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. The form goes one step at a time and,
+   next to it (below it on the phone), the slides of the report fill in as you type: they are the PDF itself. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--ok:#00B37A;--red:#D32F2F;--band:light-dark(#008AD8,#0B4F7A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+.top .wrap,.steps ol{max-width:1240px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+@keyframes bandMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(var(--from,40px))}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,var(--band),color-mix(in srgb,var(--band) 65%,#2EC5F2),color-mix(in srgb,var(--band) 70%,#002B4A),var(--band));background-size:300% 300%;animation:bandMove 16s ease infinite}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px);text-wrap:balance}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.steps{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.steps ol{list-style:none;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;position:relative}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);text-align:center;position:relative}
+.steps li::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:-1;transition:background .4s}
+.steps li:first-child::before{display:none}
+.steps li.done::before,.steps li.on::before{background:var(--blue)}
+.steps button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;color:var(--mut);cursor:default;transition:background .3s,border-color .3s,color .3s,transform .2s;padding:0}
+.steps li.done button{background:var(--ok);border-color:var(--ok);color:#fff;cursor:pointer}
+.steps li.on button{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 20%,transparent)}
+.steps li.on{color:var(--blueT)}
+.steps li.done{color:var(--ink)}
+
+.shell{max-width:1240px;margin:0 auto;padding:0 16px;display:grid;gap:0 18px}
+@media(min-width:1024px){.shell{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}.pv{position:sticky;top:72px;max-height:calc(100vh - 168px);overflow:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.step{display:none}
+.step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.step h2{font-size:21px;margin-bottom:4px}
+.step .lead{margin:0 0 16px;color:var(--mut);font-size:15px}
+.kick{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:14px;font-weight:600;color:var(--mut)}
+.f:last-child{margin-bottom:0}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+textarea{min-height:92px;resize:vertical;line-height:1.4}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.opt{font-weight:500;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+@media(max-width:480px){.g2{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:8px}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:50px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .12s}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.err{margin:12px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.shake{animation:shake .4s ease}
+.hint{font-size:13px;color:var(--mut);margin:0 0 12px}
+
+/* lists of rows: factors, causes, commitments */
+.rows{display:flex;flex-direction:column;gap:8px}
+.fr{display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;gap:8px;align-items:center}
+@media(max-width:560px){#facs{gap:16px}.fr{grid-template-columns:34px minmax(0,1fr) 34px;row-gap:5px}.fr .tg{grid-column:2;grid-row:2;justify-self:start;min-height:36px}.fr .x{grid-column:3;grid-row:1}}
+.num{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;transition:background .2s}
+.num.crit{background:var(--red)}
+.tg{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.tg.on{background:var(--red);border-color:var(--red);color:#fff;animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+.x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.x:hover{color:var(--red);border-color:var(--red)}
+.add{margin-top:10px;min-height:44px;width:100%;border:1px dashed color-mix(in srgb,var(--blue) 50%,var(--line));border-radius:12px;background:var(--blueBg);color:var(--blueT);font-weight:700;font-size:15px;cursor:pointer}
+.add[disabled]{opacity:.45;cursor:default}
+.grp{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:color-mix(in srgb,var(--bg) 55%,var(--card))}
+.grp:last-child{margin-bottom:0}
+.grp h3{display:flex;gap:10px;align-items:center;font-size:16px;margin-bottom:10px}
+.grp h3 .num{flex:none;background:var(--blue)}
+.cr{display:grid;grid-template-columns:40px minmax(0,1fr) 34px;gap:8px;align-items:center}
+.cr b{font-family:Outfit,Arial,sans-serif;color:var(--blueT);text-align:center}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:8px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px;background:color-mix(in srgb,var(--bg) 55%,var(--card))}
+.cm .in{display:grid;gap:8px}
+.cm .in .g2{gap:8px}
+.cm .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mut)}
+.cm .h .num{width:26px;height:26px;font-size:13px;border-radius:7px}
+
+/* photos */
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;text-decoration:none;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.45)}}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.load{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.load:empty{display:none}
+.load figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);position:relative}
+.load img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.load figcaption{padding:6px 8px}
+.load input{min-height:38px;font-size:14px;padding:6px 10px;border-radius:10px}
+.load .del{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+.count{font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 0}.count:empty{display:none}
+
+/* summary + actions */
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;font-size:15px}
+.sum dt{color:var(--mut);font-weight:600}.sum dd{margin:0;font-weight:600}
+.acts{display:flex;flex-direction:column;gap:10px}
+.btn.big{min-height:60px;font-size:18px}
+.btn.pdfb{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.wa{background:#25D366;border-color:#25D366;color:#0B3B1E}
+.btn.mail{background:light-dark(#0B4F7A,#5CB8EE);border-color:light-dark(#0B4F7A,#5CB8EE);color:light-dark(#fff,#0E1A22)}
+.msg{margin:0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+
+/* the live slides */
+.pv h2{font-size:18px;margin-bottom:2px}
+.pv .lead{margin:0 0 12px;color:var(--mut);font-size:13px}
+.slides{display:flex;flex-direction:column;gap:14px}
+.slides figure{margin:0}
+.slides svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 12px 26px -20px rgba(11,47,78,.55)}
+.slides figcaption{margin-top:5px;font-size:12px;font-weight:600;color:var(--mut)}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nav.last .wrap{grid-template-columns:minmax(0,1fr)}
+.nav.last #next{display:none}
+#prev[disabled]{opacity:.4;pointer-events:none}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .row{margin-top:16px}
+@media(max-width:420px){.steps li{font-size:11px}.steps button{width:30px;height:30px;font-size:14px}.steps li::before{top:14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Reporte de mejora</h1>
+<p>Análisis de causa: llenas los datos y el formato de láminas se arma solo</p>
+</div></header>
+
+<nav class="steps" aria-label="Pasos"><ol id="dots"></ol></nav>
+
+<div class="shell">
+<main>
+
+<section class="card step" aria-labelledby="t0">
+<span class="kick">Paso 1 de 7</span>
+<h2 id="t0">Portada y servicio</h2>
+<p class="lead">El tema del reporte y el servicio donde ocurrió. Va en la portada y en la lámina de información del servicio.</p>
+<label class="f">Título del reporte<input type="text" id="titulo" placeholder="Ej: Contingencia climática / TYS" autocomplete="off"></label>
+<div class="g2">
+<label class="f">Empresa<input type="text" id="empresa" placeholder="ULOG" autocomplete="organization"></label>
+<label class="f"><span>Sucursal <span class="opt">(opcional)</span></span><input type="text" id="sucursal" placeholder="Ej: Antofagasta" autocomplete="off"></label>
+</div>
+<label class="f">Fecha de la reunión<input type="date" id="fecha"></label>
+<label class="f">Operación<input type="text" id="operacion" placeholder="Ej: Almacenaje de ceniza de soda en maxibags" autocomplete="off"></label>
+<div class="g2">
+<label class="f">Proveedor<input type="text" id="proveedor" placeholder="Ej: nombre del proveedor" autocomplete="off"></label>
+<label class="f">Ubicación<input type="text" id="ubicacion" placeholder="Ej: La Negra" autocomplete="off"></label>
+</div>
+<p class="err" id="e0" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t1">
+<span class="kick">Paso 2 de 7</span>
+<h2 id="t1">Factores que impactaron</h2>
+<p class="lead">Todo lo que afectó el desempeño logístico. Marca como <b>Crítico</b> los más importantes, hasta 3: serán los problemas A, B y C.</p>
+<div class="rows" id="facs"></div>
+<button class="add" id="addFac" type="button">+ Agregar factor</button>
+<p class="err" id="e1" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t2">
+<span class="kick">Paso 3 de 7</span>
+<h2 id="t2">Causas de cada problema</h2>
+<p class="lead">Por qué ocurrió cada problema crítico. Cada uno va en su propia lámina, con hasta 4 causas.</p>
+<div id="causas"></div>
+<p class="err" id="e2" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t3">
+<span class="kick">Paso 4 de 7</span>
+<h2 id="t3">Diagrama de Ishikawa (6M)</h2>
+<p class="lead">Ordena las causas en las 6 categorías. Los problemas críticos quedan destacados en verde en el diagrama.</p>
+<div class="g2">
+<label class="f"><span>Problema (cabeza del pez)</span><input type="text" id="prob" placeholder="Igual al título si lo dejas vacío" autocomplete="off"></label>
+<label class="f"><span>Causa priorizada <span class="opt">(opcional)</span></span><input type="text" id="prio" placeholder="La causa raíz principal" autocomplete="off"></label>
+</div>
+<label class="f"><span>Descripción del problema</span><textarea id="desc" placeholder="Qué pasó, con qué carga y dónde"></textarea></label>
+<div class="grp"><h3>¿En qué categoría va cada problema crítico?</h3><div id="cats"></div></div>
+<p class="hint">Otras causas de cada categoría, una por línea (caben 4 por categoría contando los problemas críticos).</p>
+<div class="g2" id="ms"></div>
+<div class="g2">
+<label class="f"><span>Pérdidas potenciales <span class="opt">(una por línea)</span></span><textarea id="perd" placeholder="Daño reputacional&#10;Reclamo formal o multa del cliente"></textarea></label>
+<label class="f"><span>Barreras inmediatas <span class="opt">(una por línea; con «-» al inicio va como sub-punto)</span></span><textarea id="barr" placeholder="Detención de despachos&#10;Inspección inicial&#10;- Visita a terreno"></textarea></label>
+</div>
+<p class="err" id="e3" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t4">
+<span class="kick">Paso 5 de 7</span>
+<h2 id="t4">Compromisos para la mejora</h2>
+<p class="lead">Qué se va a hacer, quién responde y para cuándo. Hasta 8 compromisos.</p>
+<div class="rows" id="comps"></div>
+<button class="add" id="addComp" type="button">+ Agregar compromiso</button>
+<p class="err" id="e4" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t5">
+<span class="kick">Paso 6 de 7</span>
+<h2 id="t5">Registro fotográfico e incidentes</h2>
+<p class="lead">Fotos de la reunión o de terreno (hasta 6, opcionales) y si hubo incidentes de seguridad o ambientales.</p>
+<div class="row"><label class="btn pri" for="cam"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Tomar foto</label><label class="btn" for="gal">Galería</label></div>
+<input class="hidden-file" type="file" accept="image/*" capture="environment" id="cam" tabindex="-1">
+<input class="hidden-file" type="file" accept="image/*" multiple id="gal" tabindex="-1">
+<p class="count" id="fCount"></p>
+<div class="load" id="fotos"></div>
+<div class="f" style="margin-top:18px">Incidentes
+<div class="seg"><label><input type="radio" name="inc" value="no"><span>Sin incidentes</span></label><label><input type="radio" name="inc" value="si"><span>Hubo incidentes</span></label></div></div>
+<label class="f" id="incBox"><span>Detalle del incidente</span><textarea id="incTxt" placeholder="Qué pasó, a quién y qué se hizo"></textarea></label>
+<p class="err" id="e5" role="alert"></p>
+</section>
+
+<section class="card step sum" aria-labelledby="t6">
+<span class="kick">Paso 7 de 7</span>
+<h2 id="t6" style="margin-bottom:12px">Revisar y enviar</h2>
+<dl id="sumDl"></dl>
+<div class="acts">
+<button class="btn big pdfb" id="pdf" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar PDF</button>
+<button class="btn big wa" id="wa" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>Enviar por WhatsApp</button>
+<button class="btn big mail" id="mail" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Enviar por correo</button>
+<p class="msg" id="msg" role="status"></p>
+<button class="btn" id="reset" type="button">Nuevo reporte</button>
+</div>
+<p class="note">El PDF sale en láminas apaisadas, con la misma estructura del reporte de mejora: portada, servicio, factores, problemas críticos, causas, Ishikawa, compromisos, fotos e incidentes.</p>
+</section>
+
+</main>
+
+<aside class="card pv" aria-labelledby="pvT">
+<h2 id="pvT">Así va quedando</h2>
+<p class="lead" id="pvL">Las láminas de este paso. Lo que falta aparece entre corchetes.</p>
+<div class="slides" id="slides"></div>
+</aside>
+</div>
+
+<nav class="nav" id="nav" aria-label="Avanzar"><div class="wrap">
+<button class="btn" id="prev" type="button">← Atrás</button>
+<button class="btn pri" id="next" type="button">Siguiente →</button>
+</div></nav>
+
+<dialog id="dlg"><h3 style="font-size:20px">¿Empezar un reporte nuevo?</h3><p class="note">Se borrarán todos los datos y fotos de este reporte en este equipo.</p><div class="row"><button class="btn" id="dNo" type="button">Cancelar</button><button class="btn pri" id="dYes" type="button">Borrar y empezar</button></div></dialog>
+
+<script src="/reporte-mejora/app.js" defer></script>
+</body>
+</html>
