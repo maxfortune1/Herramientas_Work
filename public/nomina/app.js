@@ -326,33 +326,107 @@ function paintNom(){
  const n=res.agg.n,w=$("nCount").dataset.warn||"";
  $("nCount").textContent=(n?`${fN(n)} conductor${n===1?"":"es"} en la nómina (capacidad ${fN(CAP)}).`:"La nómina está vacía.")+(w?" "+w:"");
 }
-const tile=(lab,val,c,extra="")=>`<div class="tile ${c}"><small title="${esc(lab)}">${esc(lab)}</small><b class="${extra}">${val}</b></div>`;
+/* ---------- what each thing is (the «i» buttons) ---------- */
+const INFO={
+ bases:["Bases de datos","Las tres bases del control documental (CDO), tal como salen del sistema: Conductores (licencia, carnet y hoja de vida), Equipos (póliza, permiso de circulación, revisión técnica y SOAP de tractos y semirremolques) y Trazabilidad (estado del GPS de cada tracto). Quedan guardadas en este equipo; no se envían a ningún lado."],
+ datos:["Datos","Transportista: si eliges uno, cada conductor y equipo se valida solo contra los registros de esa empresa; vacío toma el mejor estado entre todas. Operación: solo cambia el título del Dashboard y del Estatus."],
+ nomina:["Nómina","Los conductores a revisar, con su RUT, patentes y proveedor GPS. Se pega desde Excel en la primera celda. Las columnas grises se calculan solas: estado general, % de documentos aprobados, integración GPS, trazabilidad y observaciones. Naranjo = RUT o patente repetida."],
+ dash:["Dashboard de cumplimiento","Resume la nómina contra las bases. Un conductor está habilitado cuando todos sus documentos y los de su tracto y semirremolque están Aprobados. La meta es 100 %: verde cumple, rojo no cumple. La barrita bajo cada número muestra su porcentaje y la raya marca la meta."],
+ n:["Conductores en nómina","Conductores de la nómina que tienen RUT. Es el total sobre el que se calculan los porcentajes de conductores."],
+ pHab:["% Habilitados","Habilitados ÷ conductores en nómina. Meta: 100 %. Verde solo si todos están habilitados."],
+ hab:["Habilitados","Conductores con todos sus documentos (y los de su tracto y semirremolque) en estado Aprobado."],
+ noh:["No habilitados","Conductores con al menos un documento que no está aprobado (vencido, rechazado, en revisión, solicitado o sin CDO) o que no aparecen en la BBDD. El motivo de cada uno está en la última tabla."],
+ sinReg:["Sin registro en BBDD","Conductores, tractos y semirremolques de la nómina que no se encontraron en las bases. Cada uno suma 1, así que un conductor puede sumar hasta 3."],
+ dOk:["Docs aprobados","Documentos en estado Aprobado. Cada conductor tiene 11: 3 suyos, 4 del tracto y 4 del semirremolque. El % es sobre todos los documentos revisados."],
+ dVen:["Docs vencidos","Documentos cuya fecha de vigencia ya pasó. % sobre todos los documentos revisados."],
+ dSin:["Docs sin CDO","Documentos que no tienen ningún registro en la BBDD (no se han cargado al control documental). % sobre todos los documentos revisados."],
+ dRech:["Docs rechazados","Documentos cargados pero rechazados en la revisión. % sobre todos los documentos revisados."],
+ dRev:["Docs en revisión / solicitados","Documentos que todavía no se aprueban: en revisión o solicitados. % sobre todos los documentos revisados."],
+ con:["GPS conectados","Tractos cuyo GPS aparece Conectado en la BBDD de Trazabilidad. % sobre los tractos de la nómina."],
+ pCon:["% Conectividad GPS","GPS conectados ÷ tractos de la nómina. Meta: 100 %."],
+ caid:["GPS caídos","Tractos con GPS integrado pero sin transmitir. En el Estatus se ve la hora de su última transmisión. % sobre los tractos de la nómina."],
+ sinInt:["Sin integración / sin registro","Tractos cuyo GPS no está integrado o que no aparecen en la BBDD de Trazabilidad. % sobre los tractos de la nómina."],
+ old:["Transmisión más antigua","La última transmisión más vieja entre los tractos de la nómina: el GPS que lleva más tiempo sin reportar."],
+ comp:["Cumplimiento por componente","Para el conductor, el tracto y el semirremolque: cumple cuando todos sus documentos están aprobados. % Cumple = cumple ÷ total. Sin registro = no se encontró en la BBDD. La última fila es el estado general (habilitados). Las barras muestran el mismo % con la raya de la meta de 100 %."],
+ docs:["Estado por documento","Cada uno de los 11 documentos con cuántos conductores lo tienen en cada estado, el total y el % aprobado (meta 100 %)."],
+ rank:["Ranking de proveedores GPS","Los proveedores GPS de la nómina ordenados por % de tractos conectados (desempate por cantidad de tractos). % Habilitados = conductores habilitados de ese proveedor. Hrs prom. sin tx = horas promedio desde la última transmisión. Las barras muestran la conectividad con la raya de la meta de 100 %."],
+ gen:["Estado general","Conductores habilitados y no habilitados, con su porcentaje. El centro muestra el % habilitados; la meta es 100 %."],
+ dbars:["Documentos por estado","Una barra por documento, dividida por estado con el % de cada parte escrito dentro. A la derecha, el % aprobado con el color de la meta (100 %)."],
+ no:["Conductores no habilitados","Los conductores no habilitados (hasta 60) con el estado de cada componente, su % de documentos aprobados y el motivo. El detalle completo de todos está en Estatus."],
+ estatus:["Estatus","La hoja Estatus del Excel: una fila por conductor con el estado de cada documento del conductor, del tracto y del semirremolque, el GPS, el estado general, el % de documentos aprobados y las observaciones. Colores: verde aprobado, amarillo vencido o solicitado, morado en revisión, rojo rechazado o sin CDO."]
+};
+const ib=(k,l)=>`<button class="inf" type="button" data-i="${k}" aria-label="Qué es: ${esc(l)}">i</button>`;
+const tip=$("tip");let tipBtn=null;
+function openTip(b){
+ const d=INFO[b.dataset.i];if(!d)return;
+ if(tipBtn===b){closeTip();return}
+ if(tipBtn)tipBtn.setAttribute("aria-expanded","false");
+ tipBtn=b;b.setAttribute("aria-expanded","true");
+ $("tipH").textContent=d[0];$("tipP").textContent=d[1];
+ tip.classList.remove("on");tip.style.left="0px";tip.style.top="0px";
+ const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+ let x=Math.min(Math.max(12,r.left-18),innerWidth-w-12),y=r.bottom+10;
+ if(y+h>innerHeight-12)y=Math.max(12,r.top-h-10);
+ tip.style.left=x+"px";tip.style.top=y+"px";
+ requestAnimationFrame(()=>{if(tipBtn===b)tip.classList.add("on")});
+}
+function closeTip(){if(!tipBtn)return;tipBtn.setAttribute("aria-expanded","false");tipBtn=null;tip.classList.remove("on")}
+$("tipX").addEventListener("click",()=>{const b=tipBtn;closeTip();if(b)b.focus()});
+document.addEventListener("click",e=>{const b=e.target.closest(".inf");if(b){openTip(b);return}if(tipBtn&&!tip.contains(e.target))closeTip()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tipBtn){const b=tipBtn;closeTip();b.focus()}});
+addEventListener("scroll",closeTip,{passive:true});
+
+/* ---------- dashboard ---------- */
+const pc=v=>typeof v==="number"&&isFinite(v)?f1(v)+" %":"—";
+const pOf=(x,t)=>t?x/t*100:null;
+// key, label, value text, colour, note, status class (ok/bad), meter [percent, goal]
+const tile=(k,lab,val,c,sub,st,m)=>`<div class="tile ${c}"><small><span title="${esc(lab)}">${esc(lab)}</span>${ib(k,lab)}</small><div class="tv ${st||""}"><b>${val}</b>${m?`<i class="mt" aria-hidden="true"><i style="width:${m[0]==null?0:Math.min(100,Math.max(0,m[0])).toFixed(1)}%"></i>${m[1]!=null?`<u style="left:${m[1]}%"></u>`:""}</i>`:""}<span>${sub||"&nbsp;"}</span></div></div>`;
 const COLS=["#2E9E5B","#E0A100","#C0392B","#8E7CC3","#F2C94C","#9C0006"];
+const GOAL_C={ok:"#2E9E5B",bad:"#C0392B","":"var(--line)"};
+// horizontal percentage bars with the 100 % goal line
+const pbars=rows=>`<div class="pb2">${rows.map(([lab,p,sub],i)=>{const c=p==null?"":clsPct(p);return `<div class="r"><span class="n" title="${esc(lab)}">${esc(lab)}</span><span class="trk"><span class="fill" style="width:${p==null?0:Math.min(100,p).toFixed(1)}%;background:${GOAL_C[c]};animation-delay:${i*50}ms"></span><u style="left:100%"></u></span><span class="v"><em class="pill ${c}">${pc(p)}</em>${sub?`<small>${sub}</small>`:""}</span></div>`}).join("")}</div>`;
+function donut(parts,center,sub){
+ const tot=parts.reduce((s,p)=>s+p[1],0),R0=52,cx=74;let off=0,arcs="",labs="";
+ if(tot)parts.forEach(p=>{if(!(p[1]>0))return;const v=p[1]/tot*100;
+  arcs+=`<circle r="${R0}" cx="${cx}" cy="${cx}" fill="none" stroke="${p[2]}" stroke-width="22" pathLength="100" stroke-dasharray="${v.toFixed(3)} ${(100-v).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}" transform="rotate(-90 ${cx} ${cx})"/>`;
+  if(v>=6){const a=(off+v/2)/100*2*Math.PI-Math.PI/2;labs+=`<text class="dp" x="${(cx+R0*Math.cos(a)).toFixed(1)}" y="${(cx+R0*Math.sin(a)+3.5).toFixed(1)}">${Math.round(v)}%</text>`}
+  off+=v});
+ if(!arcs)arcs=`<circle r="${R0}" cx="${cx}" cy="${cx}" fill="none" stroke="var(--line)" stroke-width="22"/>`;
+ return `<div class="donut"><svg viewBox="0 0 148 148" role="img" aria-label="Habilitados y no habilitados">${arcs}${labs}<text class="dc1" x="${cx}" y="${cx+4}">${esc(center)}</text><text class="dc2" x="${cx}" y="${cx+19}">${esc(sub)}</text></svg>
+  <div class="lgs">${parts.map((p,i)=>{const v=tot?p[1]/tot*100:null;return `<div class="lg"><i style="background:${p[2]}"></i><span class="nm">${esc(p[0])}</span><b>${fN(p[1])}</b><em>${pc(v)}</em><span class="pb"><span style="width:${v==null?0:v.toFixed(1)}%;background:${p[2]};animation-delay:${i*60}ms"></span></span></div>`}).join("")}</div></div>`;
+}
 function paintDash(){
  const a=res.agg,op=st.op.trim();
- $("s4").textContent="Dashboard de Cumplimiento — "+(op?"Operación "+op.toUpperCase():"Nómina de Conductores");
+ $("s4t").textContent="Dashboard de Cumplimiento — "+(op?"Operación "+op.toUpperCase():"Nómina de Conductores");
  const miss=["cond","eq","traz"].filter(k=>!db[k]).map(k=>DB[k].label);
  let h=miss.length?`<p class="err">Faltan bases: ${miss.join(", ")}. Sin ellas los documentos salen "SIN CDO" o "SIN REGISTRO".</p>`:"";
- h+=`<div class="tiles">${tile("Conductores en nómina",fN(a.n),"")}${tile("% Habilitados",f1(a.pHab),"",a.n?clsPct(a.pHab)==="ok"?"pg":"pb":"")}${tile("Habilitados",fN(a.hab),"g")}${tile("No habilitados",fN(a.noh),"r")}${tile("Sin registro en BBDD",fN(a.sinReg),"k")}</div>`;
- h+=`<div class="tiles">${tile("Docs aprobados",fN(a.dOk),"g")}${tile("Docs vencidos",fN(a.dVen),"y")}${tile("Docs sin CDO",fN(a.dSin),"r")}${tile("Docs rechazados",fN(a.dRech),"r")}${tile("Docs en revisión / solicitados",fN(a.dRev),"p")}</div>`;
- h+=`<div class="tiles">${tile("GPS conectados",fN(a.con),"g")}${tile("% Conectividad GPS",f1(a.pCon),"g",a.n?clsPct(a.pCon)==="ok"?"pg":"pb":"")}${tile("GPS caídos",fN(a.caid),"y")}${tile("Sin integración / sin registro",fN(a.sinInt),"o")}${tile("Transmisión más antigua",fDT(a.oldest),"k","sm")}</div>`;
- const comp=[...a.comp,a.gen].map((c,i)=>`<tr${i===3?' class="gr"':""}><td class="b">${esc(c.lab)}</td><td class="c">${fN(c.c)}</td><td class="c">${fN(c.n)}</td><td class="c">${fN(c.t)}</td><td class="c ${c.t?clsPct(c.p):""}">${f1(c.p)}</td><td class="c">${fN(c.s)}</td></tr>`).join("");
- const docs=a.docs.map(d=>`<tr><td>${esc(d.lab)}</td>${d.c.map(x=>`<td class="c">${fN(x)}</td>`).join("")}<td class="c">${fN(d.tot)}</td><td class="c ${d.tot?clsPct(d.p):""}">${f1(d.p)}</td></tr>`).join("");
- const rank=a.rank.map((p,i)=>`<tr><td>${i+1}°&nbsp;&nbsp; ${esc(p.name)}</td><td class="c">${fN(p.D)}</td><td class="c">${fN(p.E)}</td><td class="c">${fN(p.F)}</td><td class="c">${fN(p.G)}</td><td class="c ${clsPct(p.H)}">${f1(p.H)}</td><td class="c ${clsPct(p.I)}">${f1(p.I)}</td><td class="c">${p.J===""?"":f1(p.J)}</td></tr>`).join("")||`<tr><td colspan="8" class="c">Sin proveedores GPS en la nómina.</td></tr>`;
- const tot=a.hab+a.noh,deg=tot?a.hab/tot*360:0;
- const bars=a.docs.map(d=>`<div><span>${esc(d.lab)}</span><span class="bk">${d.c.map((x,i)=>x?`<span style="width:${x/(d.tot||1)*100}%;background:${COLS[i]}" title="${DST[i]}: ${x}"></span>`:"").join("")}</span></div>`).join("");
+ const dTot=a.docs.reduce((s,d)=>s+d.tot,0),tr=res.rows.filter(o=>o.AJ!=="").length;
+ const okc=p=>a.n?clsPct(p):"";
+ h+=`<div class="goals"><span>Meta:</span><span><b>100 %</b> habilitados, documentos aprobados y GPS conectados</span><span>verde cumple · rojo no cumple</span></div>`;
+ h+=`<div class="tiles">${tile("n","Conductores en nómina",fN(a.n),"",`${fN(dTot)} documentos revisados`)}${tile("pHab","% Habilitados",pc(a.n?a.pHab:null),"",`${fN(a.hab)} de ${fN(a.n)} · meta 100 %`,okc(a.pHab),[a.n?a.pHab:null,null])}${tile("hab","Habilitados",fN(a.hab),"g",`${pc(pOf(a.hab,a.n))} de la nómina`,"",[pOf(a.hab,a.n)])}${tile("noh","No habilitados",fN(a.noh),"r",`${pc(pOf(a.noh,a.n))} de la nómina`,"",[pOf(a.noh,a.n)])}${tile("sinReg","Sin registro en BBDD",fN(a.sinReg),"k","conductores + tractos + semirr.")}</div>`;
+ const dp=x=>[pOf(x,dTot)],ds=x=>`${pc(pOf(x,dTot))} de ${fN(dTot)} docs`;
+ h+=`<div class="tiles">${tile("dOk","Docs aprobados",fN(a.dOk),"g",ds(a.dOk)+" · meta 100 %","",[pOf(a.dOk,dTot),null])}${tile("dVen","Docs vencidos",fN(a.dVen),"y",ds(a.dVen),"",dp(a.dVen))}${tile("dSin","Docs sin CDO",fN(a.dSin),"r",ds(a.dSin),"",dp(a.dSin))}${tile("dRech","Docs rechazados",fN(a.dRech),"r",ds(a.dRech),"",dp(a.dRech))}${tile("dRev","Docs en revisión / solicitados",fN(a.dRev),"p",ds(a.dRev),"",dp(a.dRev))}</div>`;
+ const ts=x=>`${pc(pOf(x,tr))} de ${fN(tr)} tractos`;
+ h+=`<div class="tiles">${tile("con","GPS conectados",fN(a.con),"g",ts(a.con),"",[pOf(a.con,tr)])}${tile("pCon","% Conectividad GPS",pc(tr?a.pCon:null),"",`${fN(a.con)} de ${fN(tr)} · meta 100 %`,tr?clsPct(a.pCon):"",[tr?a.pCon:null,null])}${tile("caid","GPS caídos",fN(a.caid),"y",ts(a.caid),"",[pOf(a.caid,tr)])}${tile("sinInt","Sin integración / sin registro",fN(a.sinInt),"o",ts(a.sinInt),"",[pOf(a.sinInt,tr)])}${tile("old","Transmisión más antigua",fDT(a.oldest),"k","el GPS que lleva más sin reportar","",null).replace("<b>","<b class=\"sm\">")}</div>`;
+ const comp=[...a.comp,a.gen].map((c,i)=>`<tr${i===3?' class="gr"':""}><td class="b">${esc(c.lab)}</td><td class="c">${fN(c.c)}</td><td class="c">${fN(c.n)}</td><td class="c">${fN(c.t)}</td><td class="c ${c.t?clsPct(c.p):""}">${f1(c.p)} %</td><td class="c">${fN(c.s)}</td></tr>`).join("");
+ const docs=a.docs.map(d=>`<tr><td>${esc(d.lab)}</td>${d.c.map(x=>`<td class="c">${fN(x)}</td>`).join("")}<td class="c">${fN(d.tot)}</td><td class="c ${d.tot?clsPct(d.p):""}">${f1(d.p)} %</td></tr>`).join("");
+ const rank=a.rank.map((p,i)=>`<tr><td>${i+1}°&nbsp;&nbsp; ${esc(p.name)}</td><td class="c">${fN(p.D)}</td><td class="c">${fN(p.E)}</td><td class="c">${fN(p.F)}</td><td class="c">${fN(p.G)}</td><td class="c ${clsPct(p.H)}">${f1(p.H)} %</td><td class="c ${clsPct(p.I)}">${f1(p.I)} %</td><td class="c">${p.J===""?"":f1(p.J)}</td></tr>`).join("")||`<tr><td colspan="8" class="c">Sin proveedores GPS en la nómina.</td></tr>`;
+ const bars=a.docs.map((d,k)=>`<div class="r"><span class="n" title="${esc(d.lab)}">${esc(d.lab)}</span><span class="trk"><span class="bk" style="animation-delay:${k*40}ms">${d.c.map((x,i)=>{if(!x)return "";const w=x/(d.tot||1)*100;return `<span style="width:${w.toFixed(2)}%;background:${COLS[i]}" title="${i===0?"Aprobado":DST[i]}: ${fN(x)} (${f1(w)} %)">${w>=12?Math.round(w)+"%":""}</span>`}).join("")}</span></span><span class="v"><em class="pill ${d.tot?clsPct(d.p):""}">${d.tot?f1(d.p)+" %":"—"}</em></span></div>`).join("");
+ const H3=(t,k)=>`<h3 class="sub">${t}${ib(k,t)}</h3>`;
  h+=`<div class="dgrid"><div>
-  <h3 class="sub">Cumplimiento por componente</h3><div class="tw"><table class="t"><thead><tr><th class="l">Componente</th><th>Cumple</th><th>No cumple</th><th>Total</th><th>% Cumple</th><th>Sin registro en BBDD</th></tr></thead><tbody>${comp}</tbody></table></div>
-  <h3 class="sub">Estado por documento (según BBDD)</h3><div class="tw"><table class="t"><thead><tr><th class="l">Documento</th><th>Aprobado</th><th>Vencido</th><th>Rechazado</th><th>En Revision</th><th>Solicitado</th><th>SIN CDO</th><th>Total</th><th>% Aprobado</th></tr></thead><tbody>${docs}</tbody></table></div>
-  <h3 class="sub">Ranking de proveedores GPS (nómina)</h3><p class="hint">Ordenado por % de tractos con GPS conectado; desempate por cantidad de tractos.</p><div class="tw"><table class="t"><thead><tr><th class="l">Proveedor GPS</th><th>Tractos</th><th>Conectados</th><th>Caídos</th><th>Sin integr. / Sin reg.</th><th>% Conectividad</th><th>% Habilitados</th><th>Hrs prom. sin tx</th></tr></thead><tbody>${rank}</tbody></table></div>
+  ${H3("Cumplimiento por componente","comp")}<div class="tw"><table class="t"><thead><tr><th class="l">Componente</th><th>Cumple</th><th>No cumple</th><th>Total</th><th>% Cumple</th><th>Sin registro en BBDD</th></tr></thead><tbody>${comp}</tbody></table></div>
+  <div class="chart" style="margin-top:10px">${pbars([...a.comp,a.gen].map(c=>[c.lab==="ESTADO GENERAL"?"Estado general":c.lab,c.t?c.p:null,`${fN(c.c)} de ${fN(c.t)}`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span><span>verde cumple · rojo no cumple</span></div></div>
+  ${H3("Estado por documento (según BBDD)","docs")}<div class="tw"><table class="t"><thead><tr><th class="l">Documento</th><th>Aprobado</th><th>Vencido</th><th>Rechazado</th><th>En Revision</th><th>Solicitado</th><th>SIN CDO</th><th>Total</th><th>% Aprobado</th></tr></thead><tbody>${docs}</tbody></table></div>
+  ${H3("Ranking de proveedores GPS (nómina)","rank")}<p class="hint">Ordenado por % de tractos con GPS conectado; desempate por cantidad de tractos.</p><div class="tw"><table class="t"><thead><tr><th class="l">Proveedor GPS</th><th>Tractos</th><th>Conectados</th><th>Caídos</th><th>Sin integr. / Sin reg.</th><th>% Conectividad</th><th>% Habilitados</th><th>Hrs prom. sin tx</th></tr></thead><tbody>${rank}</tbody></table></div>
+  ${a.rank.length?`<div class="chart" style="margin-top:10px"><h4>Conectividad GPS por proveedor</h4>${pbars(a.rank.map(p=>[p.name,p.D?p.H:null,`${fN(p.E)} de ${fN(p.D)} tractos`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span></div></div>`:""}
  </div><div>
-  <h3 class="sub">Estado general</h3><div class="chart"><div class="donut"><div class="ring" style="background:${tot?`conic-gradient(#2E9E5B 0 ${deg}deg,#C0392B ${deg}deg 360deg)`:"var(--line)"}"><span>${tot?f1(a.pHab)+"%":"—"}</span></div>
-   <div class="leg" style="flex-direction:column"><span><i style="background:#2E9E5B"></i>Habilitado: ${fN(a.hab)}</span><span><i style="background:#C0392B"></i>No habilitado: ${fN(a.noh)}</span></div></div></div>
-  <h3 class="sub">Documentos por estado</h3><div class="chart"><div class="leg">${DST.map((s,i)=>`<span><i style="background:${COLS[i]}"></i>${s==="OK"?"Aprobado":s}</span>`).join("")}</div><div class="bars">${bars}</div></div>
+  ${H3("Estado general","gen")}<div class="chart">${donut([["Habilitado",a.hab,"#2E9E5B"],["No habilitado",a.noh,"#C0392B"]],a.hab+a.noh?pc(a.pHab):"—","habilitados")}</div>
+  ${H3("Documentos por estado","dbars")}<div class="chart"><div class="leg">${DST.map((s,i)=>{const n=a.docs.reduce((t,d)=>t+d.c[i],0);return `<span><i style="background:${COLS[i]}"></i>${s==="OK"?"Aprobado":s}: <b>${fN(n)}</b> (${pc(pOf(n,dTot))})</span>`}).join("")}</div><div class="hb">${bars}</div><div class="leg" style="margin-top:8px"><span>Dentro: % de cada estado · derecha: % aprobado (meta 100 %)</span></div></div>
  </div></div>`;
- const no=a.noList.slice(0,60).map(o=>`<tr><td>${esc(o.B)}</td><td>${esc(o.C)}</td><td>${esc(o.D)}</td><td>${esc(o.E)}</td><td class="c ${cls(o.Z)}">${esc(o.Z)}</td><td class="c ${cls(o.AA)}">${esc(o.AA)}</td><td class="c ${cls(o.AB)}">${esc(o.AB)}</td><td class="c ${clsPct(o.U)}">${f1(o.U)}</td><td class="w">${esc(o.V)}</td></tr>`).join("")||`<tr><td colspan="9" class="c">No hay conductores no habilitados.</td></tr>`;
- h+=`<h3 class="sub">Conductores NO habilitados y motivo</h3><p class="hint">Muestra hasta 60 conductores no habilitados; el detalle completo está en Estatus.</p><div class="tw"><table class="t"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
+ const no=a.noList.slice(0,60).map(o=>`<tr><td>${esc(o.B)}</td><td>${esc(o.C)}</td><td>${esc(o.D)}</td><td>${esc(o.E)}</td><td class="c ${cls(o.Z)}">${esc(o.Z)}</td><td class="c ${cls(o.AA)}">${esc(o.AA)}</td><td class="c ${cls(o.AB)}">${esc(o.AB)}</td><td class="c ${clsPct(o.U)}">${f1(o.U)} %</td><td class="w">${esc(o.V)}</td></tr>`).join("")||`<tr><td colspan="9" class="c">No hay conductores no habilitados.</td></tr>`;
+ h+=`${H3("Conductores NO habilitados y motivo","no")}<p class="hint">Muestra hasta 60 conductores no habilitados; el detalle completo está en Estatus.</p><div class="tw"><table class="t"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
  $("dash").innerHTML=h;
+ if(tipBtn&&!document.contains(tipBtn))closeTip();
 }
 const ST_COLS=[["A","TRANSPORTISTA"],["B","CONDUCTOR"],["C","RUT"],["D","TRACTO"],["E","BATEA"],["F","PROVEEDOR GPS"],["G","Licencia"],["H","Carnet"],["I","Hoja de vida"],["J","Póliza"],["K","Permiso Circulación"],["L","Revisión Técnica"],["M","Soap"],["N","Póliza"],["O","Permiso Circulación"],["P","Revisión Técnica"],["Q","Soap"],["R","INTEGRACIÓN GPS"],["S","TRAZABILIDAD"],["T","ESTADO GENERAL"],["U","% CUMPL. DOCS"],["V","OBSERVACIONES"]];
 function paintSt(){
