@@ -112,6 +112,11 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;font-variant
 .plan td.c.out{background:var(--orBg);text-align:right;cursor:default}
 .plan td.tot{background:var(--gCell);font-weight:700;text-align:right;min-width:64px}
 .plan th.tot{text-align:right}
+.plan td.c.m{background:var(--blueBg);color:var(--blueT);font-weight:700;cursor:default}
+.plan td.c.m.z{color:var(--mut);font-weight:500}
+.plan td.tot.m{background:var(--blueBg);color:var(--blueT)}
+.plan td.c.nv,.plan td.c.m{cursor:default}
+.plan td.c.nv:hover,.plan td.c.m:hover{outline:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mut)}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
 
@@ -164,6 +169,10 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <div class="g2">
   <label class="f">Toneladas por viaje<input type="text" id="tpu" inputmode="decimal" placeholder="27"></label>
   <label class="f">Viajes del embarque<input type="text" id="uni" inputmode="numeric" placeholder="automático"><span class="hint" id="uniH"></span></label>
+ </div>
+ <div class="g2">
+  <label class="f">Tarifa por viaje (opcional)<input type="text" id="tv" inputmode="decimal" placeholder="0"><span class="hint" id="tvH">Se multiplica por el total de viajes y se suma a los costos.</span></label>
+  <label class="f">Moneda de la tarifa<select id="tvM"><option>CLP</option><option>USD</option></select></label>
  </div>
  <h3 class="sub">Activación de equipos <span class="hint">(opcional)</span></h3>
  <label class="f">Título<input type="text" id="actN" placeholder="Activación de equipos"></label>

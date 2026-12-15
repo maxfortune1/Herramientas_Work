@@ -50,7 +50,7 @@ function sample(){
    e("Limpieza de rotainers","Axinntus, Diaz Soza, ALS",2,["80","0",""],"450","2026-11-29"),
    e("Entrega de rotainers a puerto","",2,["80","0",""],"450","2026-12-02")
   ],
-  usd:"990",base:"",venta:"",
+  usd:"990",base:"",venta:"",tv:"",tvM:"CLP",
   cl:[]
  };
 }
@@ -234,6 +234,7 @@ function renderGrid(){
   h+=`<tr class="ttl"><td colspan="${span}"><div class="tt">${esc(st.act.n||"Activación de equipos")}</div></td></tr>`+head;
   AK.forEach((k,i)=>{h+=`<tr><td class="lbl">${k}</td>${days.map(d=>{const v=A[i][d];return v?`<td class="c ${v==="IN"?"in":"out"}">${v}</td>`:`<td class="c" style="cursor:default"></td>`}).join("")}<td class="tot"></td></tr>`});
  }
+ const R=tvRate(),M=v=>fmt(v/1e6,v&&v<1e5?2:1);
  st.et.forEach((e,i)=>{
   const s=S[i];const off=validDate(e.inicio)?diff(days[0],e.inicio):0;
   h+=`<tr class="ttl"><td colspan="${span}"><div class="tt">${esc(e.nombre||"Etapa "+(i+1))}${e.prov?`<span>${esc(e.prov)}</span>`:""}</div></td></tr>`+head;
@@ -244,6 +245,10 @@ function renderGrid(){
     return `<td class="c${v?" v":""}${ov?" ov":""}" data-e="${e.id}" data-k="${k}" data-t="${ti}" data-d="${d}">${v||""}</td>`}).join("");
    h+=`<tr><td class="lbl">${t}</td>${cells}<td class="tot">${rowTot?fmt(rowTot):""}</td></tr>`;
   });
+  // cost of each day: that day's trips in this stage x the per-trip rate
+  if(R!=null){let tt=0;
+   h+=`<tr class="cost"><td class="lbl" title="Viajes del día × tarifa $${fmt(R)}, en millones de $">Costo M$</td>${days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k].reduce((a,b)=>a+b,0):0;tt+=v;
+    return v?`<td class="c m" title="${lbl(d)}: ${fmt(v)} viajes × $${fmt(R)} = $${fmt(v*R)}">${M(v*R)}</td>`:`<td class="c m z"></td>`}).join("")}<td class="tot m" title="${fmt(tt)} viajes × $${fmt(R)} = $${fmt(tt*R)}">${tt?M(tt*R):""}</td></tr>`}
  });
  $("grid").innerHTML=h;
 }
@@ -282,7 +287,7 @@ function qOf(c){
 }
 function lineCost(c){const q=qOf(c),t=num(c.tar);if(!ok(q)||!ok(t))return null;const usd=num(st.usd);return q*t*(c.mon==="USD"?(ok(usd)?usd:0):1)}
 function renderCosts(){
- $("usd").value=st.usd??"";$("base").value=st.base??"";$("venta").value=st.venta??"";
+ $("usd").value=st.usd??"";$("base").value=st.base??"";$("venta").value=st.venta??"";$("tv").value=st.tv??"";$("tvM").value=st.tvM==="USD"?"USD":"CLP";
  $("clList").innerHTML=st.cl.map(c=>`<div class="cl" data-id="${c.id}">
   <div class="cl-h"><input type="text" data-f="con" value="${esc(c.con)}" placeholder="Concepto" aria-label="Concepto" style="font-weight:700"><button class="ib" type="button" data-del="${c.id}" aria-label="Quitar costo">${X}</button></div>
   <div class="cl-g">
@@ -293,6 +298,8 @@ function renderCosts(){
   </div><div class="sub"><span data-qx></span><b data-sub></b></div></div>`).join("");
  calcCosts();
 }
+ // per-trip rate in CLP (null when not set) and the stage whose daily trips it is charged on
+function tvRate(){const tv=num(st.tv),u=num(st.usd);if(!(ok(tv)&&tv>0))return null;return tv*(st.tvM==="USD"?(ok(u)?u:0):1)}
 function calcCosts(){
  let tot=0;
  st.cl.forEach(c=>{const box=document.querySelector(`.cl[data-id="${c.id}"]`);if(!box)return;
@@ -302,16 +309,25 @@ function calcCosts(){
   box.querySelector("[data-sub]").textContent=v!=null?"$"+fmt(v):"–"});
  const u=units().v,b=num(st.base),base=ok(b)&&b>0?b:u,ton=num(st.ton),vta=num(st.venta);
  $("baseH").textContent=ok(b)&&b>0?"":`Se usa ${fmt(u)} (viajes del embarque).`;
+ // trip rate × every trip of the shipment, added to the other costs
+ const tv=num(st.tv),usdR=num(st.usd),usdM=st.tvM==="USD";
+ const tvClp=ok(tv)&&tv>0?tv*(usdM?(ok(usdR)?usdR:0):1):null,flete=tvClp!=null?tvClp*base:null;
+ $("tvH").textContent=tvClp!=null?`${usdM?"US$ ":"$"}${fmt(tv,tv%1?2:0)}${usdM?` × ${fmt(usdR||0)}`:""} × ${fmt(base)} viajes = $${fmt(flete)}`:"Se multiplica por el total de viajes y se suma a los costos.";
+ const cl=tot;tot=cl+(flete||0);
  const per=base?tot/base:null;
- let h=`<div class="main"><small>Costo operativo total</small><b>$${fmt(tot)}</b></div>
-  <div><small>Costo por viaje (÷ ${fmt(base)})</small><b>${per!=null?"$"+fmt(per):"–"}</b></div>
-  <div><small>Costo por tonelada</small><b>${ok(ton)&&ton>0?"$"+fmt(tot/ton):"–"}</b></div>`;
+ let h=flete!=null?`<div class="main"><small>Costo total de la operación (${fmt(base)} viajes)</small><b>$${fmt(tot)}</b></div>
+  <div><small>Tarifa × ${fmt(base)} viajes</small><b>$${fmt(flete)}</b></div>
+  <div><small>Otros costos</small><b>$${fmt(cl)}</b></div>
+  <div><small>Costo total por viaje</small><b>${per!=null?"$"+fmt(per):"–"}</b></div>`
+  :`<div class="main"><small>Costo operativo total</small><b>$${fmt(tot)}</b></div>
+  <div><small>Costo por viaje (÷ ${fmt(base)})</small><b>${per!=null?"$"+fmt(per):"–"}</b></div>`;
+ h+=`<div><small>Costo por tonelada</small><b>${ok(ton)&&ton>0?"$"+fmt(tot/ton):"–"}</b></div>`;
  if(ok(vta)&&vta>0&&per!=null){const m=vta-per;
   h+=`<div class="${m<0?"neg":""}"><small>Margen por viaje</small><b>$${fmt(m)}</b></div>
    <div class="${m<0?"neg":""}"><small>Margen total</small><b>$${fmt(m*base)}</b></div>
    <div class="${m<0?"neg":""}"><small>Margen %</small><b>${fmt(m/vta*100,1)} %</b></div>`;}
  $("res").innerHTML=h;
- return{tot,base,per,ton,vta};
+ return{tot,cl,flete,tv,base,per,ton,vta};
 }
 const clById=id=>st.cl.find(x=>x.id===id);
 $("clList").addEventListener("input",ev=>{const box=ev.target.closest(".cl");if(!box)return;const c=clById(box.dataset.id),t=ev.target;
@@ -320,14 +336,16 @@ $("clList").addEventListener("change",ev=>{const t=ev.target;if(t.tagName!=="SEL
  c[t.dataset.f]=t.value;save();if(t.dataset.f==="src")renderCosts();else calcCosts()});
 $("clList").addEventListener("click",ev=>{const b=ev.target.closest("[data-del]");if(!b)return;st.cl=st.cl.filter(x=>x.id!==b.dataset.del);save();renderCosts()});
 $("addCl").addEventListener("click",()=>{st.cl.push({id:nid(),con:"",q:"",tar:"",mon:"CLP",src:""});save();renderCosts();$("clList").lastElementChild.querySelector("input").focus()});
-["usd","base","venta"].forEach(k=>$(k).addEventListener("input",()=>{st[k]=$(k).value;save();calcCosts()}));
+["usd","base","venta"].forEach(k=>$(k).addEventListener("input",()=>{st[k]=$(k).value;save();k==="usd"?refresh():calcCosts()}));
+$("tv").addEventListener("input",()=>{st.tv=$("tv").value;save();refresh()});
+$("tvM").addEventListener("change",()=>{st.tvM=$("tvM").value;save();refresh()});
 // "Limpiar todo" leaves an empty plan (one blank stage, no costs); "Cargar el ejemplo" brings back the Glencore shipment.
 function blank(){
  const today=ISO(new Date());
  return{nombre:"",inicio:today,ton:"",tpu:"",uni:"",
   act:{n:"Activación de equipos",sys:"dn",r:{}},
   et:[{id:nid(),nombre:"",prov:"",n:2,cap:["","",""],cant:"",inicio:today,ov:{}}],
-  usd:st&&st.usd?st.usd:"990",base:"",venta:"",cl:[]};
+  usd:st&&st.usd?st.usd:"990",base:"",venta:"",tv:"",tvM:"CLP",cl:[]};
 }
 let rstMode="";
 function askReset(mode){
@@ -381,7 +399,7 @@ const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet
 <xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/>
 </cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 function planRows(){
- const S=st.et.map(schedule),days=range(S),rows=[],merges=[],span=days.length+2;
+ const S=st.et.map(schedule),days=range(S),rows=[],merges=[],span=days.length+2,R=tvRate();
  const head=[{v:"Turno/Fecha",s:2},...days.map(d=>({v:lbl(d),s:2})),{v:"Total",s:2}];
  const title=t=>{rows.push([{v:t,s:1}]);merges.push(`A${rows.length}:${colL(span-1)}${rows.length}`)};
  rows.push([{v:st.nombre||"Planificación de embarque",s:10}]);rows.push([]);
@@ -391,8 +409,10 @@ function planRows(){
  st.et.forEach((e,i)=>{const s=S[i],off=diff(days[0],e.inicio);
   title((e.nombre||"Etapa "+(i+1))+(e.prov?` (${e.prov})`:""));rows.push(head);
   TL[e.n].forEach((t,ti)=>{let tt=0;const r=[{v:t,s:3},...days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k][ti]:0;tt+=v;return v?{v,s:5}:{v:"",s:4}})];
-   r.push(tt?{v:tt,s:11}:{v:"",s:4});rows.push(r)})});
- return{rows,merges,widths:[14,...days.map(()=>8),9]};
+   r.push(tt?{v:tt,s:11}:{v:"",s:4});rows.push(r)});
+  if(R!=null){let tt=0;rows.push([{v:"Costo $",s:3},...days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k].reduce((a,b)=>a+b,0):0;tt+=v;return v?{v:Math.round(v*R),s:12}:{v:"",s:4}}),tt?{v:Math.round(tt*R),s:13}:{v:"",s:4}])}
+ });
+ return{rows,merges,widths:[14,...days.map(()=>R!=null?12:8),R!=null?14:9]};
 }
 function costRows(){
  const R=calcCosts();const rows=[[{v:"Costos operativos – "+(st.nombre||""),s:10}],[],
@@ -400,8 +420,11 @@ function costRows(){
  st.cl.forEach(c=>{const q=qOf(c),t=num(c.tar),v=lineCost(c);let src="Fija";
   if(c.src){const [k,id]=c.src.split(":");const e=etById(id);src=`${{uni:"Viajes",tur:"Turnos",dia:"Días"}[k]} de ${e?e.nombre:"?"}`}
   rows.push([c.con,src,ok(q)?{v:q,s:8}:"",ok(t)?{v:t,s:8}:"",c.mon,v!=null?{v:Math.round(v),s:12}:""])});
- rows.push([]);rows.push([{v:"Total",s:10},"","","","",{v:Math.round(R.tot),s:13}]);
- if(st.cl.some(c=>c.mon==="USD"))rows.push(["Dólar (CLP por USD)","","","","",{v:num(st.usd)||0,s:8}]);
+ if(R.flete!=null)rows.push(["Tarifa por viaje","Viajes del embarque",{v:R.base,s:8},{v:R.tv,s:8},st.tvM==="USD"?"USD":"CLP",{v:Math.round(R.flete),s:12}]);
+ rows.push([]);
+ if(R.flete!=null)rows.push(["Otros costos","","","","",{v:Math.round(R.cl),s:12}],["Tarifa × viajes","","","","",{v:Math.round(R.flete),s:12}]);
+ rows.push([{v:R.flete!=null?"Costo total de la operación":"Total",s:10},"","","","",{v:Math.round(R.tot),s:13}]);
+ if(st.cl.some(c=>c.mon==="USD")||(R.flete!=null&&st.tvM==="USD"))rows.push(["Dólar (CLP por USD)","","","","",{v:num(st.usd)||0,s:8}]);
  rows.push(["Base para costo por viaje","","","","",{v:R.base,s:8}]);
  if(R.per!=null)rows.push([{v:"Costo por viaje",s:10},"","","","",{v:Math.round(R.per),s:13}]);
  if(ok(R.ton)&&R.ton>0)rows.push(["Costo por tonelada","","","","",{v:Math.round(R.tot/R.ton),s:12}]);
