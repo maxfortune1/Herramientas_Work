@@ -12,7 +12,8 @@ const W=254,H=142.875,PT=0.352778;
 const C={navy:"#0B2F4E",blue:"#008AD8",blueD:"#006BA8",blueBg:"#E3F2FC",card:"#EEF3F7",ink:"#2E3438",mut:"#5B6770",line:"#D5DEE6",red:"#D32F2F",green:"#00A86B",greenD:"#00704C",greenBg:"#E3F6EE",soft:"#CFE6F5",bone:"#8496A3",ph:"#9AA6B0",phDark:"#7FA3BF",rib:"#0A94E2"};
 const M6=[["mat","Materiales (insumos)"],["maq","Maquinaria (herramientas o tecnología)"],["mo","Mano de obra (personas)"],["met","Métodos (procesos)"],["med","Medición (datos / métricas)"],["amb","Medio ambiente (entorno)"]];
 const NAMES=["Datos","Factores","Causas","6M","Acciones","Fotos","Enviar"];
-const LET="ABC",MAXF=10,MAXCA=4,MAXK=8,MAXP=6,MAXI=4;
+// limits of the form, and how many rows fit on one slide (the rest goes to continuation slides)
+const LET="ABC",MAXF=30,MAXCA=12,MAXK=8,MAXP=6,MAXM=12,MAXI=4,PERF=12,PERC=6;
 const SIMPLE=["titulo","empresa","sucursal","fecha","operacion","proveedor","ubicacion","prob","prio","desc","perd","barr","incTxt"];
 let uid=Date.now();const nid=()=>(uid++).toString(36);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
@@ -96,9 +97,10 @@ function toPdf(d,sc){
 
 /* ---------- the slides ---------- */
 const comp=()=>st.empresa.trim()||"ULOG";
-function chrome(s,title,n){
+function chrome(s,title,n,cont){
  s.T(12,6.5,170,16,title,20,{bold:true,color:C.navy,va:"middle",min:13});
  s.R(12,23.5,16,1.3,C.blue,.6);
+ if(cont)s.T(31,21.6,60,4.5,"Continuación",7,{bold:true,color:C.blue});
  s.R(W-12-30,9,30,9,C.blueBg,4.5);s.T(W-12-30,9,30,9,comp(),9,{bold:true,color:C.blueD,align:"center",va:"middle",min:6});
  s.R(12,132.4,W-24,.25,C.line);
  s.T(12,134,190,5,`${comp()} · Reunión de mejoras · Análisis de causa`.toUpperCase(),6.3,{color:C.mut});
@@ -132,16 +134,17 @@ function sService(pv,n){
  });
  return s;
 }
-function sFactors(pv,n){
- const s=scene(pv);chrome(s,"Factores que impactaron el desempeño logístico",n);
+const chunk=(a,k)=>{const o=[];for(let i=0;i<a.length;i+=k)o.push(a.slice(i,i+k));return o.length?o:[[]]};
+const factList=pv=>pv?st.fac:st.fac.filter(f=>f.t.trim());
+function sFactors(pv,n,part,from,cont){
+ const s=scene(pv);chrome(s,"Factores que impactaron el desempeño logístico",n,cont);
  s.R(W-12-62,27,3.5,3.5,C.red,.8);s.T(W-12-57,26.6,57,4.5,"Factor crítico (problemas A, B y C)",6.8,{color:C.mut});
- const list=pv?st.fac:st.fac.filter(f=>f.t.trim());
- const show=list.length?list:[{t:"",c:false}];
+ const show=part.length?part:[{t:"",c:false}];
  const k=Math.max(Math.ceil(show.length/2),3),cw=(W-24-8)/2,top=33,avail=96;
  const rh=Math.min(16,(avail-(k-1)*3)/k);
  show.forEach((f,i)=>{
   const col=i<k?0:1,row=col?i-k:i,x=12+col*(cw+8),y=top+row*(rh+3);
-  s.R(x,y,cw,rh,C.card,2.5);badge(s,x+3.5,y+(rh-8)/2,8,8,String(i+1),f.c?C.red:C.blue,10);
+  s.R(x,y,cw,rh,C.card,2.5);badge(s,x+3.5,y+(rh-8)/2,8,8,String(from+i+1),f.c?C.red:C.blue,10);
   s.T(x+15,y+1,cw-19,rh-2,f.t,9.5,{bold:true,color:C.navy,va:"middle",ph:"[Factor]",min:6});
  });
  return s;
@@ -156,21 +159,21 @@ function sCritical(pv,n){
   s.T(x+7,y+26,cw-14,44,f.t,13,{bold:true,color:"#fff",ph:"[Factor crítico]",dark:true,min:8})});
  return s;
 }
-function sCauses(pv,n,f,i){
- const s=scene(pv);chrome(s,"Causas de los problemas seleccionados",n);
+const causeList=(f,pv)=>{const all=f.id==="_"?["","",""]:causesOf(f);return pv?all:all.filter(c=>c.trim())};
+function sCauses(pv,n,f,i,part,from,cont){
+ const s=scene(pv);chrome(s,"Causas de los problemas seleccionados",n,cont);
  s.T(12,30,70,5,"PROBLEMA",7.5,{bold:true,color:C.blue});s.T(104,30,70,5,"CAUSAS",7.5,{bold:true,color:C.blue});
  s.R(12,36,78,88,C.navy,3);badge(s,19,43,13,13,LET[i],C.blue,16);
  s.T(19,62,64,58,f.t,14,{bold:true,color:"#fff",ph:"[Problema]",dark:true,min:8});
  s.P([94,73,100,80,94,87],"#B8C4CE");
- const all=f.id==="_"?["","",""]:causesOf(f),cs=pv?all.slice(0,Math.max(all.length,1)):all.filter(c=>c.trim());
- const show=cs.length?cs:[""],k=Math.max(show.length,3),rh=Math.min(22,(88-(k-1)*5)/k),cw=W-12-104;
- show.forEach((c,j)=>{const y=36+j*(rh+5);s.R(104,y,cw,rh,C.card,2.5);badge(s,109,y+(rh-10)/2,14,10,LET[i]+(j+1),C.blue,10);
+ const show=part.length?part:[""],k=Math.max(show.length,3),gap=k>4?3:5,rh=Math.min(22,(88-(k-1)*gap)/k),cw=W-12-104,bh=Math.min(10,rh-2.5);
+ show.forEach((c,j)=>{const y=36+j*(rh+gap);s.R(104,y,cw,rh,C.card,2.5);badge(s,109,y+(rh-bh)/2,14,bh,LET[i]+(from+j+1),C.blue,10);
   s.T(128,y+1,cw-30,rh-2,c,11,{bold:true,color:C.navy,va:"middle",ph:"[Causa]",min:7})});
  return s;
 }
 function ishItems(k,pv){
  const cs=crit().map((f,i)=>({f,i})).filter(o=>st.cat[o.f.id]===k&&(pv||o.f.t.trim())).map(o=>({t:o.f.t,hl:true,ph:`[Problema ${LET[o.i]}]`}));
- return [...cs,...lines(st.m[k]).map(t=>({t}))].slice(0,MAXI);
+ return [...cs,...lines(st.m[k]).map(t=>({t}))];
 }
 function sIshikawa(pv,n){
  const s=scene(pv);chrome(s,"Diagrama de Ishikawa",n);
@@ -182,11 +185,11 @@ function sIshikawa(pv,n){
   const col=i%3,topRow=i<3,cx=x0+col*cw;
   const hy=topRow?27:117;s.R(cx,hy,cw-8,8,C.blue,2);s.T(cx+1,hy,cw-10,8,lab,7.3,{bold:true,color:"#fff",align:"center",va:"middle",min:5.5});
   s.L(cx+cw*.72,topRow?35.5:116.5,cx+cw-2,spY,C.bone,.35);
-  const items=ishItems(k,pv),ay=topRow?37.5:79.5,ah=33,kk=Math.max(items.length,1),ih=Math.min(9.5,(ah-(kk-1)*2)/kk);
+  const full=ishItems(k,pv),items=full.length>MAXI?[...full.slice(0,MAXI-1),{t:`+${full.length-MAXI+1} causas más (ver detalle)`,more:true}]:full,ay=topRow?37.5:79.5,ah=33,kk=Math.max(items.length,1),ih=Math.min(9.5,(ah-(kk-1)*2)/kk);
   const show=items.length?items:(pv?[{t:"",ph:"[Causa]"}]:[]);
   show.forEach((o,j)=>{const y=topRow?ay+j*(ih+2):ay+ah-(show.length-j)*(ih+2)+2;
-   s.R(cx,y,iw,ih,o.hl?C.greenBg:"#fff",1.5,o.hl?C.green:C.line,o.hl?.6:.3);
-   s.T(cx+1.2,y+.6,iw-2.4,ih-1.2,o.t,6.6,{bold:!!o.hl,align:"center",va:"middle",ph:o.ph,min:4.5})});
+   s.R(cx,y,iw,ih,o.hl?C.greenBg:o.more?C.blueBg:"#fff",1.5,o.hl?C.green:o.more?null:C.line,o.hl?.6:.3);
+   s.T(cx+1.2,y+.6,iw-2.4,ih-1.2,o.t,6.6,{bold:!!o.hl||o.more,color:o.more?C.blueD:C.ink,align:"center",va:"middle",ph:o.ph,min:4.5})});
  });
  s.T(172,47,36,4.5,"PROBLEMA",6.5,{bold:true,color:C.blue,align:"center"});
  s.R(172,52,36,46,C.navy,2.5);
@@ -198,6 +201,18 @@ function sIshikawa(pv,n){
  const panel=(y,h,title,txt,ph)=>{s.R(212,y,W-12-212,h,C.card,2.5);s.T(214.5,y+2.5,W-12-217,5,title,7.5,{bold:true,color:C.blue});s.T(214.5,y+9,W-12-217,h-11,txt,6.3,{ph,min:4.3})};
  panel(27,48,"Pérdidas potenciales",list(lines(st.perd)),"[Pérdidas potenciales]");
  panel(78,47,"Barreras inmediatas",list(lines(st.barr),true),"[Barreras inmediatas]");
+ return s;
+}
+// all causes of every 6M category, when some category has more than fit in the diagram
+function sIshDetail(pv,n){
+ const s=scene(pv);chrome(s,"Diagrama de Ishikawa: causas por categoría",n);
+ const cw=(W-24-12)/3,ch=(98-6)/2;
+ M6.forEach(([k,lab],i)=>{const x=12+(i%3)*(cw+6),y=30+Math.floor(i/3)*(ch+6),its=ishItems(k,pv);
+  s.R(x,y,cw,ch,C.card,2.5);s.R(x,y,cw,8,C.blue,2);s.T(x+2,y,cw-4,8,lab,7.5,{bold:true,color:"#fff",align:"center",va:"middle",min:5.5});
+  const crits=crit();
+  const txt=its.map(o=>o.hl?`Problema ${LET[crits.findIndex(f=>f.t===o.t)]}: ${o.t}`:o.t).filter(x=>x.trim()).map(x=>"• "+x).join("\n");
+  s.T(x+3,y+10.5,cw-6,ch-13,txt||"Sin causas en esta categoría.",7.5,{color:txt?C.ink:C.mut,min:4.5,lh:1.22})});
+ s.T(12,128.5,W-24,4,"Los problemas críticos (A, B, C) son los destacados en verde en el diagrama.",6.3,{color:C.mut});
  return s;
 }
 function sCommit(pv,n){
@@ -234,9 +249,11 @@ function sIncidents(pv,n){
 function slideList(pv){
  const out=[],add=(step,name,fn)=>out.push({step,name,fn});
  add(0,"Portada",n=>sCover(pv,n));add(0,"Información del servicio",n=>sService(pv,n));
- add(1,"Factores",n=>sFactors(pv,n));add(1,"Factores críticos",n=>sCritical(pv,n));
- critShown(pv).forEach((f,i)=>add(2,`Causas del problema ${LET[i]}`,n=>sCauses(pv,n,f,i)));
- add(3,"Diagrama de Ishikawa",n=>sIshikawa(pv,n));add(4,"Compromisos",n=>sCommit(pv,n));
+ chunk(factList(pv),PERF).forEach((part,c)=>add(1,"Factores"+(c?" (continuación)":""),n=>sFactors(pv,n,part,c*PERF,c>0)));
+ add(1,"Factores críticos",n=>sCritical(pv,n));
+ critShown(pv).forEach((f,i)=>chunk(causeList(f,pv),PERC).forEach((part,c)=>add(2,`Causas del problema ${LET[i]}`+(c?" (continuación)":""),n=>sCauses(pv,n,f,i,part,c*PERC,c>0))));
+ add(3,"Diagrama de Ishikawa",n=>sIshikawa(pv,n));
+ if(M6.some(([k])=>ishItems(k,pv).length>MAXI))add(3,"Causas por categoría",n=>sIshDetail(pv,n));add(4,"Compromisos",n=>sCommit(pv,n));
  add(5,"Registros fotográficos",n=>sPhotos(pv,n));add(5,"Incidentes",n=>sIncidents(pv,n));
  return out;
 }
@@ -293,8 +310,8 @@ function valid(i){
  if(i===1){if(!st.fac.some(f=>f.t.trim()))return "Escribe al menos un factor.";if(!crit().length)return "Marca al menos un factor como crítico (hasta 3).";const e=crit().findIndex(f=>!f.t.trim());return e>=0?`El problema ${LET[e]} está marcado como crítico pero no tiene texto.`:""}
  if(i===2){const e=crit().findIndex(f=>!causesOf(f).some(c=>c.trim()));return e>=0?`Falta al menos una causa del problema ${LET[e]}.`:""}
  if(i===3){const e=crit().findIndex(f=>!st.cat[f.id]);if(e>=0)return `Elige en qué categoría va el problema ${LET[e]}.`;
-  const over=M6.filter(([k])=>ishItems(k,false).length<crit().filter(f=>st.cat[f.id]===k).length+lines(st.m[k]).length).map(x=>x[1].split(" (")[0]);
-  return over.length?`Caben 4 causas por categoría; sobran en: ${over.join(", ")}.`:""}
+  const over=M6.filter(([k])=>ishItems(k,false).length>MAXM).map(x=>x[1].split(" (")[0]);
+  return over.length?`Caben ${MAXM} causas por categoría (contando los problemas críticos); sobran en: ${over.join(", ")}.`:""}
  if(i===4){const c=compsFilled();if(!c.some(x=>x.a.trim()))return "Escribe al menos un compromiso.";
   for(let j=0;j<st.comp.length;j++){const x=st.comp[j];if(!(x.a.trim()||x.r.trim()||x.f))continue;const m=[];if(!x.a.trim())m.push("qué se va a hacer");if(!x.r.trim())m.push("responsable");if(!x.f)m.push("fecha");if(m.length)return `Al compromiso ${j+1} le falta: ${m.join(", ")}.`}return ""}
  if(i===5)return st.inc==="si"&&!st.incTxt.trim()?"Describe el incidente.":"";
