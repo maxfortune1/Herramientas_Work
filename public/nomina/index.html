@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estatus de nómina de conductores</title>
+<meta name="description" content="Sube las bases de conductores, equipos y trazabilidad GPS, pega la nómina y se calcula sola quién está habilitado, el cumplimiento de documentos y el GPS. Se descarga en el mismo Excel.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools. The status colours are the Excel's conditional formats, so the page reads like the workbook. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;
+ --band:linear-gradient(115deg,#0C2D48,#0B4F7A 55%,#008AD8);
+ --xHead:#44546A;--xAux:#7F7F7F;
+ --sOk:light-dark(#C6EFCE,#1D4A2B);--sOkT:light-dark(#005A1E,#9FE3B0);
+ --sVen:light-dark(#FFEB9C,#4A3F12);--sVenT:light-dark(#7A4400,#FFD98A);
+ --sBad:light-dark(#FFC7CE,#4E1F25);--sBadT:light-dark(#8B0000,#FFB3BC);
+ --sSol:light-dark(#FFD966,#4F4110);--sSolT:light-dark(#5C4700,#FFE38F);
+ --sRev:light-dark(#E4DFEC,#3A3247);--sRevT:light-dark(#3A2C4F,#D9CCF0);
+ --dup:light-dark(#F4B084,#5A3418);--dupT:light-dark(#833C0B,#FFC9A3)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+main.wrap{max-width:1500px;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:var(--band)}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.card h2{font-size:21px;margin-bottom:4px}
+.lead{margin:0 0 14px;color:var(--mut);font-size:15px}
+h3.sub{font-size:17px;margin:22px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=text],select,textarea{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+textarea{min-height:180px;font-size:14px;font-family:ui-monospace,Consolas,monospace;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.hint{font-size:13px;font-weight:500;color:var(--mut)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.err{margin:10px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+
+/* The three databases: red like the Excel tabs until they are loaded. */
+.dbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.db{position:relative;border:1px solid var(--line);border-left:6px solid #E02424;border-radius:14px;padding:12px 14px;background:var(--bg)}
+.db.on{border-left-color:var(--ok)}
+.db b{display:block;font-family:Outfit,Arial,sans-serif;font-size:17px}
+.db .st{display:block;font-size:13px;color:#C81E1E;font-weight:600;margin:2px 0 10px}
+.db.on .st{color:var(--mut);font-weight:500}
+.db .btn{min-height:40px;font-size:14px;width:100%}
+.db input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop{margin-top:10px}
+.drop.over{outline:3px dashed var(--blue);outline-offset:4px;border-radius:14px}
+
+/* Tables with the Excel's header colours */
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+.tw.tall{max-height:70vh}
+table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.t th{background:var(--xHead);color:#fff;font-weight:600;text-align:center;padding:7px 8px;white-space:nowrap;border-right:1px solid rgba(255,255,255,.18)}
+.t th.aux{background:var(--xAux)}
+.t th.l{text-align:left}
+.t thead tr:first-child th{font-size:12px;letter-spacing:.02em}
+.t td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.t td.c{text-align:center}
+.t td.n{text-align:right}
+.t td.w{white-space:normal;min-width:260px;font-size:12px;color:var(--mut)}
+.t tr.gr td{background:color-mix(in srgb,var(--xHead) 16%,var(--card));font-weight:700}
+.t td.b{font-weight:700}
+.tw.tall thead th{position:sticky;top:0;z-index:1}
+.tw.tall thead tr:nth-child(2) th{top:31px}
+.ok{background:var(--sOk);color:var(--sOkT)}
+.ven{background:var(--sVen);color:var(--sVenT)}
+.bad{background:var(--sBad);color:var(--sBadT)}
+.sol{background:var(--sSol);color:var(--sSolT)}
+.rev{background:var(--sRev);color:var(--sRevT)}
+.t td.ok,.t td.ven,.t td.bad,.t td.sol,.t td.rev{font-weight:600}
+/* Same symbols as the Excel's number formats inside the conditional formats (and its icon sets on the % columns). */
+.t td.ok::before,.tile b.pg::before{content:"\2714\FE0E\00a0\00a0"}
+.t td.bad::before,.tile b.pb::before{content:"\2716\FE0E\00a0\00a0"}
+.t td.ven::before,.t td.sol::before{content:"\26A0\FE0E\00a0\00a0"}
+.t td.rev::before{content:"\25F7\FE0E\00a0\00a0"}
+.t td.nos::before{content:none}
+
+/* Nómina grid: columns A–E are typed or pasted, F–J are calculated. */
+#tNom{table-layout:fixed;width:1485px}
+#tNom td{padding:3px 4px}
+#tNom td.ix{color:var(--mut);font-size:12px;text-align:right;padding-right:8px;width:38px}
+#tNom input{width:100%;min-height:36px;font-size:14px;padding:5px 8px;border:1px solid transparent;border-radius:8px;background:transparent}
+#tNom input:hover{border-color:var(--line)}
+#tNom input:focus{background:var(--card);border-color:var(--blue);box-shadow:none}
+#tNom input.dup{background:var(--dup);color:var(--dupT);font-weight:700}
+#tNom td.o{padding:5px 8px;text-align:center;font-size:13px}
+#tNom td.o.w{text-align:left}
+#tNom col:nth-child(1){width:40px}#tNom col:nth-child(2){width:230px}#tNom col:nth-child(3),#tNom col:nth-child(4){width:110px}#tNom col:nth-child(5){width:120px}#tNom col:nth-child(6){width:125px}#tNom col:nth-child(7){width:140px}#tNom col:nth-child(8){width:100px}#tNom col:nth-child(9){width:130px}#tNom col:nth-child(10){width:120px}#tNom col:nth-child(11){width:260px}
+#tNom th{white-space:normal}
+
+/* Dashboard */
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tile{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.tile small{display:block;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--xHead);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b{display:block;padding:8px 10px 10px;font-family:Outfit,Arial,sans-serif;font-size:clamp(20px,2.6vw,30px);text-align:center;background:light-dark(#F2F4F7,#202A31);font-variant-numeric:tabular-nums;color:var(--tc,var(--xHead))}
+.tile b.sm{font-size:16px;padding:14px 10px}
+.tile.g small{background:#006100}.tile.g{--tc:light-dark(#006100,#7BD88F)}
+.tile.r small{background:#9C0006}.tile.r{--tc:light-dark(#9C0006,#FF9AA6)}
+.tile.y small{background:#9C5700}.tile.y{--tc:light-dark(#9C5700,#FFC266)}
+.tile.k small{background:#595959}.tile.k{--tc:light-dark(#595959,#C8CDD2)}
+.tile.p small{background:#403151}.tile.p{--tc:light-dark(#403151,#CDB8EE)}
+.tile.o small{background:#7F6000}.tile.o{--tc:light-dark(#7F6000,#F2D16B)}
+.tile b.pg{background:var(--sOk);color:var(--sOkT)}.tile b.pb{background:var(--sBad);color:var(--sBadT)}
+.dgrid{display:grid;gap:16px}
+@media(min-width:1100px){.dgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.chart{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chart h4{margin:0 0 10px;font-family:Outfit,Arial,sans-serif;font-size:15px}
+.donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.donut .ring{width:120px;height:120px;border-radius:50%;flex:none;display:grid;place-items:center}
+.donut .ring span{width:74px;height:74px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:20px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bars div{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px;align-items:center;font-size:12px}
+.bars .bk{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--bg)}
+.bars .bk span{height:100%}
+.title2{font-size:18px;color:var(--xHead)}
+@media (prefers-color-scheme:dark){.title2{color:var(--ink)}}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{font-size:19px;margin-bottom:4px}
+dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile small{white-space:normal;line-height:1.25}.g2{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Estatus de nómina de conductores</h1>
+<p>Sube las 3 bases, pega la nómina y se calcula sola · Mismo formato del Excel ANF</p>
+</div></header>
+
+<main class="wrap">
+
+<section class="card" aria-labelledby="s1">
+ <h2 id="s1">1. Bases de datos</h2>
+ <p class="lead">Sube las tres bases (Excel o CSV, tal como salen del sistema). También puedes subir el Excel de estatus completo y toma las tres pestañas de una vez. Quedan guardadas en este equipo.</p>
+ <div class="dbs drop" id="drop">
+  <div class="db" id="db-cond"><b>BBDD Conductores</b><span class="st">Falta subirla</span><label class="btn">Subir archivo<input type="file" accept=".xlsx,.xlsm,.csv,.txt" data-db="cond"></label></div>
+  <div class="db" id="db-eq"><b>BBDD Equipos</b><span class="st">Falta subirla</span><label class="btn">Subir archivo<input type="file" accept=".xlsx,.xlsm,.csv,.txt" data-db="eq"></label></div>
+  <div class="db" id="db-traz"><b>BBDD Trazabilidad</b><span class="st">Falta subirla</span><label class="btn">Subir archivo<input type="file" accept=".xlsx,.xlsm,.csv,.txt" data-db="traz"></label></div>
+ </div>
+ <p class="err" id="eDb" role="alert"></p><p class="msg" id="mDb" role="status"></p>
+</section>
+
+<section class="card" aria-labelledby="s2">
+ <h2 id="s2">2. Datos</h2>
+ <div class="g2">
+  <label class="f">Transportista<select id="tr"><option value="">Todos</option></select><span class="hint">Vacío = todos (si hay varios registros se muestra el mejor estado). Elige uno para validar solo contra esa empresa.</span></label>
+  <label class="f">Operación<input type="text" id="op" placeholder="Ej.: GLENCORE" autocomplete="off"><span class="hint">Opcional. Aparece en el título del Dashboard y del Estatus.</span></label>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="s3">
+ <div class="bar"><h2 id="s3">3. Nómina</h2>
+  <div class="acts"><button class="btn" type="button" id="bPaste">Pegar nómina</button><button class="btn" type="button" id="bAdd">Agregar fila</button><button class="btn" type="button" id="bClr">Borrar nómina</button></div></div>
+ <p class="lead">Copia en Excel las columnas Conductor, RUT, Patente tracto, Patente acoplado y Proveedor GPS y pégalas en la primera celda (o con <b>Pegar nómina</b>). Las columnas de la derecha se calculan solas. Naranjo = RUT o patente repetida.</p>
+ <div class="tw tall"><table class="t" id="tNom">
+  <colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup>
+  <thead><tr><th></th><th colspan="5">NÓMINA (pegar aquí)</th><th colspan="5" class="aux">ESTATUS AUTOMÁTICO</th></tr>
+  <tr><th>#</th><th>Conductor</th><th>RUT</th><th>Patente Tracto</th><th>Patente Acoplado</th><th>Proveedor GPS</th><th class="aux">ESTADO GENERAL</th><th class="aux">% CUMPL. DOCS</th><th class="aux">INTEGRACIÓN GPS</th><th class="aux">TRAZABILIDAD</th><th class="aux l">OBSERVACIONES</th></tr></thead>
+  <tbody id="nomB"></tbody></table></div>
+ <p class="hint" id="nCount"></p>
+</section>
+
+<section class="card" aria-labelledby="s4">
+ <div class="bar"><h2 id="s4" class="title2">Dashboard de Cumplimiento</h2>
+  <div class="acts"><button class="btn" type="button" id="bCopy">Copiar resumen</button><button class="btn xl" type="button" id="bXls">Descargar Excel</button></div></div>
+ <p class="lead">Los estados se toman tal cual de la BBDD (status). Habilitado = todos los documentos "Aprobado".</p>
+ <p class="msg" id="mX" role="status"></p>
+ <div id="dash"></div>
+</section>
+
+<section class="card" aria-labelledby="s5">
+ <h2 id="s5">Estatus</h2>
+ <p class="lead" id="stTitle">ESTATUS DE NÓMINA</p>
+ <div class="tw tall"><table class="t" id="tSt"></table></div>
+</section>
+
+</main>
+
+<dialog id="dPaste" aria-labelledby="dpT">
+ <h3 id="dpT">Pegar nómina</h3>
+ <p>Pega aquí las filas copiadas de Excel: Conductor, RUT, Patente tracto, Patente acoplado y Proveedor GPS (una fila por conductor). Reemplaza la nómina actual.</p>
+ <textarea id="pTxt" spellcheck="false" placeholder="JUAN PÉREZ&#9;12345678-9&#9;ABCD12&#9;WXYZ34&#9;BLACK GPS"></textarea>
+ <div class="row"><button class="btn" type="button" id="pNo">Cancelar</button><button class="btn pri" type="button" id="pOk">Cargar nómina</button></div>
+</dialog>
+
+<dialog id="dAsk" aria-labelledby="daT">
+ <h3 id="daT">¿Borrar la nómina?</h3>
+ <p>Se borran todas las filas de la nómina. Las bases de datos se mantienen.</p>
+ <div class="row"><button class="btn" type="button" id="aNo">Cancelar</button><button class="btn pri" type="button" id="aOk">Borrar</button></div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
