@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo 3D de inventario</title>
+<meta name="description" content="Sube el reporte de inventario del WMS y se arma el patio ANF y la portería CAD en 3D: busca matrículas, colorea por medida, días o nave, revisa la ocupación y haz el conteo físico con descarga en Excel.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Web version of "Modelo3DLayout_WMS_2026.html" with the site's look: the 3D yard sits in its own card,
+   the controls live in the card beside it (below it on the phone). */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;
+ --fill:light-dark(#EEF3F7,#222D35);--fill2:light-dark(#E1E9F0,#2C3942);
+ --green:#27ae60;--red:#eb5757;--orange:#f2994a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:32px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+main.wrap{max-width:1500px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top .wrap{padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;font-size:14px;font-weight:600;text-decoration:none}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;font-size:14px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.lead{margin:0 0 12px;color:var(--mut);font-size:14.5px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;color:var(--blueT);cursor:pointer;padding:4px 0;font-weight:600;text-align:left}
+select,input[type=text],input[type=search]{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+
+/* Load bar */
+.load{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;justify-content:space-between}
+.load .info{flex:1 1 320px}
+.load b{font-family:Outfit,Arial,sans-serif;font-size:18px;display:block}
+.load span{color:var(--mut);font-size:14px}
+.load.empty{border:2px dashed color-mix(in srgb,var(--blue) 45%,var(--line))}
+.load.over{outline:3px dashed var(--blue);outline-offset:4px}
+.err{margin:8px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+
+/* Two columns: controls | 3D yard */
+.layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+.layout>.card{margin-top:16px}
+#panel{padding:14px 14px 18px}
+#stageCard{position:sticky;top:12px;padding:0;overflow:hidden;height:calc(100vh - 24px);min-height:460px}
+@supports(height:100dvh){#stageCard{height:calc(100dvh - 24px)}}
+#stage{position:absolute;inset:0;overflow:hidden;background:#d3e1eb}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#3a4a58;font-weight:600;font-size:16px;pointer-events:none}
+
+/* Search */
+.gs{position:relative;margin-bottom:10px}
+.gbox{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:999px;height:46px;padding:0 6px 0 14px}
+.gbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent)}
+.gbox svg{width:19px;height:19px;flex:none;color:var(--mut)}
+#q{flex:1;border:0;background:none;font-size:16px;outline:none;height:100%;padding:0;min-height:0;box-shadow:none}
+#q::-webkit-search-cancel-button{display:none}
+.gx{width:32px;height:32px;border:0;background:var(--fill2);font-size:18px;line-height:1;cursor:pointer;border-radius:50%;flex:none}
+.gdrop{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);max-height:min(60vh,520px);overflow:auto;padding:6px 0 8px}
+.gdrop .gm{font-size:12.5px;color:var(--mut);padding:8px 16px 6px}
+.gdrop button{display:flex;gap:12px;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:9px 16px;cursor:pointer;color:inherit;font:inherit}
+.gdrop button:hover,.gdrop button.on{background:var(--fill)}
+.gdrop .gi{width:20px;height:20px;flex:none;margin-top:2px;color:var(--mut)}
+.gdrop .gt{font-size:15px;line-height:1.3}.gdrop mark{background:none;color:inherit;font-weight:800}
+.gdrop .g2{font-size:13px;color:var(--mut);margin-top:1px}
+.gdrop .gz .gt{color:var(--blueT);font-weight:700}
+.gdrop .gnone{padding:14px 16px;font-size:14px}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--fill);margin-bottom:6px}
+.tab{flex:1 1 0;border:0;background:none;border-radius:11px;min-height:42px;font-size:13px;font-weight:600;padding:5px 4px;line-height:1.15;cursor:pointer}
+.tab.on{background:linear-gradient(135deg,#0B4F7A,#008AD8 70%,#2EB4F2);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.pane h3{margin:20px 0 4px;font-size:17px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 10px}
+
+.note{background:var(--blueBg);border-radius:14px;padding:12px 14px;margin:8px 0 12px;font-size:13.5px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--bg)}
+.kpi b{display:block;font-family:Outfit,Arial,sans-serif;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;color:light-dark(#14324F,#E8EEF2)}
+.kpi span{color:var(--mut);font-size:12.5px;line-height:1.3;display:block;margin-top:2px}
+.zrow{display:grid;grid-template-columns:56px 1fr 104px;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:pointer;background:none;border:0;width:100%;text-align:left}
+.zrow:hover{background:var(--fill)}
+.zrow .n{color:var(--blueT);font-weight:700}.zrow .v{color:var(--mut);font-size:12.5px;text-align:right;white-space:nowrap}
+.bar{height:8px;background:var(--fill2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.dup{font-size:13px}.dup button{display:block;color:var(--red)}
+.leg{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:4px}
+.lbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.lbtns .btn{min-height:40px;font-size:14px}
+.row{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer;width:100%;background:none;border:0;text-align:left}
+.row:hover{background:var(--fill)}.row.off{opacity:.38}.row.off .lbl{text-decoration:line-through}
+.sw{width:14px;height:14px;border-radius:50%}.row .c{color:var(--mut);font-variant-numeric:tabular-nums}
+.sym{display:grid;grid-template-columns:40px 1fr;gap:10px 12px;align-items:center;margin-top:8px;font-size:14px}
+.sym svg{width:40px;height:30px}
+.filt{border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut);margin:8px 0 12px}.filt b{color:var(--ink)}
+.srow{display:grid;grid-template-columns:minmax(0,108px) 1fr 74px;align-items:center;gap:10px;padding:5px 4px;font-size:13px}
+.srow .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;color:#fff;background:#44546A;font-weight:600;padding:6px 6px}
+.tbl td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.tbl .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tbl small{color:var(--mut)}
+.old{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.old button{display:grid;grid-template-columns:1fr auto;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;cursor:pointer;text-align:left;font-size:13.5px}
+.old button:last-child{border-bottom:0}.old button:hover{background:var(--fill)}.old span{color:var(--mut)}.old .sub{padding:12px;margin:0}
+
+/* Physical count */
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"Roboto Mono",monospace}
+.vset{display:grid;gap:8px;margin:8px 0 12px}
+.vset>label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:5px}
+.vset .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:500;min-height:36px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--green)}
+.vcounts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.vc{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.vc i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.vcard{border:2px solid var(--line);border-radius:18px;padding:14px;background:var(--bg)}
+.vcard.s-ok,.vcard.s-vacia{border-color:var(--green)}.vcard.s-falta{border-color:var(--red)}.vcard.s-dif,.vcard.s-sobra{border-color:var(--orange)}
+.vk{color:var(--mut);font-size:13px}
+.vloc{font-size:28px;font-weight:700;margin:2px 0 8px;line-height:1.1}
+.vexp{font-size:13px;color:var(--mut)}.vexp b{display:block;font-size:23px;color:var(--ink);line-height:1.2;font-weight:700}
+.vsub{font-size:13.5px;color:var(--mut);margin-top:4px}
+.vst{margin-top:12px;font-size:13.5px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.vin{width:100%;margin-top:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:19px;font-weight:700;min-height:54px;text-transform:uppercase}
+.vin:focus{outline:none;border-color:var(--blue)}
+.vin::placeholder{text-transform:none;font-family:Inter,Arial,sans-serif;font-weight:500;font-size:16px;color:var(--mut)}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.vb{min-height:58px;border-radius:14px;border:0;font-weight:700;font-size:17px;cursor:pointer;color:#fff;transition:transform .12s}
+.vb:active{transform:scale(.97)}
+.vb.ok{background:var(--green)}.vb.no{background:var(--red)}.vb.dif{background:var(--orange);grid-column:1/-1;min-height:50px;font-size:16px}
+.vnote{width:100%;margin-top:10px}
+.vnav,.vact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.vmsg{font-size:13px;color:var(--mut);margin-top:8px}.vmsg:empty{display:none}
+#vHint{color:var(--or);font-weight:600}
+.vopt{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:8px 12px}.vopt summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+
+/* Map overlays */
+.pin{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform}
+.pin i{width:30px;height:30px;border-radius:50%;background:#008AD8;border:2.5px solid #fff;display:grid;place-items:center;font:700 11px Inter,Arial,sans-serif;font-style:normal;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.pin.o i{background:#f2994a}.pin.g i{background:#27ae60}
+.pin span{margin-top:5px;background:rgba(255,255,255,.94);color:#14324F;font-weight:650;font-size:12px;padding:3px 9px;border-radius:9px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.mat{position:absolute;left:0;top:0;background:rgba(255,255,255,.94);color:#14324F;border-radius:7px;padding:2px 7px;font-size:10.5px;line-height:1.2;white-space:nowrap;will-change:transform;box-shadow:0 1px 5px rgba(0,0,0,.2)}
+.mat b{display:block;font-size:11px;font-weight:700}.mat small{color:#5B6770}
+#card{position:absolute;top:12px;right:12px;width:min(340px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:12;max-height:calc(100% - 90px);overflow:auto;box-shadow:0 18px 40px -16px rgba(0,0,0,.4)}
+#card .k{color:var(--mut);font-size:13px}#card h2{margin:2px 0 10px;font-size:24px}
+#card dl{display:grid;grid-template-columns:108px 1fr;gap:6px 10px;margin:0;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+#card dt{color:var(--mut)}#card dd{margin:0;font-weight:600}
+#card .x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;background:var(--fill2);border-radius:50%;cursor:pointer;font-size:17px}
+#views{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:12}
+#views .btn{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:999px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+#views .btn.on{background:linear-gradient(135deg,#0B4F7A,#008AD8 70%,#2EB4F2);border-color:#0079C2;color:#fff}
+#chips{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:11;max-width:calc(100% - 380px)}
+.chip{border-radius:999px;padding:5px 11px;font-weight:600;font-size:12.5px;display:flex;gap:7px;align-items:center;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line)}
+.chip i{width:11px;height:11px;border-radius:50%}
+
+@media(max-width:980px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ #stageCard{order:-1;top:0;height:54vh;min-height:320px;z-index:20;border-radius:0 0 18px 18px;margin-left:-16px;margin-right:-16px;border-left:0;border-right:0}
+ @supports(height:100dvh){#stageCard{height:54dvh}}
+ #views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;left:8px;right:8px;bottom:8px}
+ #views::-webkit-scrollbar{display:none}
+ #views .btn{flex:none}
+ #chips{display:none}
+ #card{top:8px;left:8px;right:8px;width:auto;padding:12px;max-height:calc(100% - 64px)}
+ #card h2{font-size:20px;margin-bottom:6px}#card dl{grid-template-columns:92px 1fr;gap:3px 8px;font-size:13px}
+ .vloc{font-size:24px}.vexp b{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Modelo 3D de inventario</h1>
+<p id="sub">Sube el reporte de inventario del WMS y se arma el patio ANF y la portería CAD</p>
+</div></header>
+
+<main class="wrap">
+<section class="card load empty" id="cLoad" aria-label="Reporte de inventario">
+ <div class="info"><b id="lTitle">Sube el reporte de inventario</b><span id="lInfo">El Excel REPORTEINVENTARIO SP tal como sale del WMS (.xlsx). Queda guardado en este equipo.</span></div>
+ <label class="btn pri" id="load">Cargar Excel<input type="file" id="file" accept=".xlsx,.xlsm" hidden></label>
+ <p class="err" id="lErr" role="alert" style="flex-basis:100%"></p>
+</section>
+
+<div class="layout">
+ <aside class="card" id="panel" aria-label="Controles del modelo">
+  <div class="gs" role="search">
+   <div class="gbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="search" placeholder="Busca matrícula, ubicación o CAI" autocomplete="off" aria-label="Buscar" aria-controls="res" aria-expanded="false"><button class="gx" id="qx" type="button" aria-label="Borrar búsqueda" hidden>×</button></div>
+   <div class="gdrop" id="res" role="listbox" hidden></div>
+  </div>
+  <div class="tabs" role="tablist"><button class="tab on" type="button" data-t="op">Operación</button><button class="tab" type="button" data-t="sum">Resumen</button><button class="tab" type="button" data-t="ver">Verificación</button><button class="tab" type="button" data-t="sym">Simbología</button></div>
+
+  <div class="pane on" id="p-op">
+   <div class="note" id="note">Sube el reporte de inventario para ver la ocupación.</div>
+   <div class="kpis" id="kpis"></div>
+   <h3>Ocupación por zona</h3><p class="sub">Toca una zona para ir a ella. Capacidad = fila máx × posición máx del reporte.</p>
+   <div id="zones"></div>
+   <div id="dups"></div>
+   <h3>Colorear por</h3><p class="sub">Toca una categoría para mostrarla u ocultarla en el modelo.</p>
+   <select id="mode" aria-label="Colorear por"><option value="medida">Medida del neumático</option><option value="dias">Días almacenados</option><option value="nave">Nave de arribo</option><option value="trat">Tipo de tratamiento</option><option value="verif">Verificación física</option></select>
+   <div class="lbtns"><button class="btn" type="button" id="all">Seleccionar todo</button><button class="btn" type="button" id="none">Deseleccionar todo</button></div>
+   <div class="leg" id="leg"></div>
+  </div>
+
+  <div class="pane" id="p-sum"></div>
+
+  <div class="pane" id="p-ver">
+   <div class="vset"><label>Área a contar<select id="vArea"></select></label></div>
+   <div id="vProg"></div>
+   <div id="vStep"></div>
+   <details class="vopt"><summary>Opciones del conteo</summary><div class="vset" style="margin:8px 0 0">
+    <label class="chk"><input type="checkbox" id="vEmpty"> Recorrer también las posiciones libres</label>
+    <label class="chk"><input type="checkbox" id="vSkip" checked> Saltar las ya verificadas</label>
+    <label>Verificador<input type="text" id="vWho" placeholder="Tu nombre" autocomplete="name"></label>
+    <div class="vmsg">El avance se guarda en este equipo.</div></div></details>
+   <h3>Diferencias encontradas</h3><p class="sub">Toca una para volver a esa posición.</p><div id="vList" class="old"></div>
+   <h3>Resultados</h3><p class="sub">Incluye todo el inventario, con pendientes, y las posiciones libres revisadas.</p>
+   <div class="vact"><button class="btn xl" type="button" id="vXls">Descargar Excel</button><button class="btn" type="button" id="vCopy">Copiar tabla</button></div>
+   <button class="btn" type="button" id="vReset" style="width:100%;margin-top:8px">Reiniciar el conteo de esta área</button>
+   <div class="vmsg" id="vMsg" role="status"></div>
+  </div>
+
+  <div class="pane" id="p-sym">
+   <h3 style="margin-top:8px">Elementos del modelo</h3>
+   <div class="sym">
+    <svg viewBox="0 0 40 30" aria-hidden="true"><rect x="6" y="4" width="28" height="22" rx="3" fill="#a9c6de"/></svg><div><b>Posición libre</b><br><span class="sub">Celda Fxx-Pxx sin matrícula en el reporte</span></div>
+    <svg viewBox="0 0 40 30" aria-hidden="true"><rect x="6" y="4" width="28" height="22" rx="3" fill="#82abef"/><circle cx="20" cy="15" r="9" fill="#1d1f22"/><circle cx="20" cy="15" r="4" fill="#2f80ed"/></svg><div><b>Posición ocupada</b><br><span class="sub">El color de la celda y la llanta sigue el modo elegido</span></div>
+    <svg viewBox="0 0 40 30" aria-hidden="true"><rect x="6" y="4" width="28" height="22" rx="3" fill="#ee9a92"/></svg><div><b>Ubicación duplicada</b><br><span class="sub">Dos o más matrículas declaradas en la misma posición</span></div>
+    <svg viewBox="0 0 40 30" aria-hidden="true"><rect x="3" y="9" width="34" height="13" fill="#6f8193"/><path d="M8 9v13M13 9v13M18 9v13M23 9v13M28 9v13M33 9v13" stroke="#55677a"/></svg><div><b>Contenedor 40′</b><br><span class="sub">Apilado hasta 4 alto en Portería CAD, en el orden del Excel</span></div>
+    <svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="20" cy="13" r="9" fill="#1e88e5" stroke="#fff" stroke-width="2"/></svg><div><b>Rótulo de área</b><br><span class="sub">Zonas, bodega, portería, mesón y truck</span></div>
+    <svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="8" width="36" height="14" rx="2" fill="#8f8b85"/><text x="20" y="18.5" font-size="6.5" font-weight="700" text-anchor="middle" fill="#10202f" font-family="monospace">Z04-F17-P06</text></svg><div><b>Identificador en el suelo</b><br><span class="sub">Zona, fila y posición pintados en cada celda</span></div>
+   </div>
+   <h3>Cómo se ubica cada registro</h3>
+   <p class="sub" style="font-size:13.5px">Ubicación <b>Zxx-Fxx-Pxx</b> → zona, fila y posición en el patio ANF. <b>PORTERIA</b> → patio de contenedores CAD. <b>MESON</b> y <b>TRUCK</b> → áreas propias en CAD. El tamaño de cada neumático se calcula desde la medida (p. ej. 53/80 R63 ≈ 3,6 m de diámetro). Lo que no calza va a «Otras ubicaciones».</p>
+   <h3>Cómo moverse</h3>
+   <p class="sub" style="font-size:13.5px">Arrastra con un dedo para girar, con dos dedos para desplazar y pellizca para acercar. En el computador: arrastra para girar, clic derecho para desplazar y la rueda para acercar. Toca un neumático o contenedor para ver su ficha. La tecla <b>/</b> abre el buscador.</p>
+  </div>
+ </aside>
+
+ <section class="card" id="stageCard" aria-label="Modelo 3D">
+  <div id="stage">
+   <canvas id="cv"></canvas><div id="lbl"></div><div id="msg">Sube el reporte de inventario para armar el patio.</div>
+   <div id="card" hidden></div>
+   <div id="chips"><span class="chip"><i style="background:#a9c6de"></i>Posición libre</span><span class="chip"><i style="background:#ee9a92"></i>Duplicada</span><span class="chip" id="chipMode"></span></div>
+   <div id="views"><button class="btn" type="button" data-v="gen">Vista general</button><button class="btn on" type="button" data-v="top">Vista planta</button><button class="btn" type="button" data-v="anf">Patio ANF</button><button class="btn" type="button" data-v="cad">Portería CAD</button><button class="btn on" type="button" id="tLbl">Rótulos</button><button class="btn" type="button" id="tMat">Matrículas</button></div>
+  </div>
+ </section>
+</div>
+</main>
+
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/three-orbit.js"></script>
+<script src="/inventario-3d/app.js"></script>
+</body>
+</html>
