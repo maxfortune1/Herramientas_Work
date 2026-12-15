@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reporte Express</title>
-<meta name="description" content="Arma el Reporte Express del turno: recepción de bateas, despacho de rotainers y actividades relevantes, listo para WhatsApp o correo.">
+<meta name="description" content="Arma el Reporte Express del turno: recepción, despacho y actividades relevantes, listo para WhatsApp o correo.">
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -104,7 +104,7 @@ dialog textarea{min-height:200px;font-size:14px}
 <header class="top"><div class="wrap">
 <a class="back" href="/">← Herramientas</a>
 <h1>Reporte Express</h1>
-<p>Recepción de bateas · Despacho de rotainers · Actividades del turno</p>
+<p>Recepción · Despacho · Actividades del turno</p>
 </div></header>
 
 <main class="wrap">
@@ -136,12 +136,13 @@ dialog textarea{min-height:200px;font-size:14px}
 
 <section class="card" aria-labelledby="t1">
 <span class="kick">Sección 1</span>
-<h2 id="t1">Recepción Bateas Off Grade</h2>
+<h2 id="t1">Recepción</h2>
 <p class="lead">El registro del lote se guarda en este equipo. Cada turno solo agregas lo de hoy.</p>
+<label class="f">Tipo de equipo<input type="text" id="recEq" autocomplete="off" placeholder="Ej.: Bateas Off Grade"></label>
 <form class="add" id="recForm" novalidate>
  <h3 id="recTitle">Registro de este turno</h3>
  <div class="g2">
-  <label class="f">Bateas<input type="number" id="recN" inputmode="numeric" min="0" step="1" placeholder="07"></label>
+  <label class="f"><span id="recNL">Bateas</span><input type="number" id="recN" inputmode="numeric" min="0" step="1" placeholder="07"></label>
   <label class="f">Tonelaje (wmt)<input type="text" id="recW" inputmode="decimal" autocomplete="off" placeholder="188,87"></label>
  </div>
  <details id="recMore"><summary class="hint" style="cursor:pointer">Otra fecha o turno</summary>
@@ -155,7 +156,7 @@ dialog textarea{min-height:200px;font-size:14px}
 </form>
 <ul class="list" id="recList"></ul>
 <p class="empty" id="recEmpty">Aún no hay registros. Agrega el de este turno o importa tu último reporte.</p>
-<div class="tot"><div><small>Total bateas recibidas</small><b id="recTN">0</b></div><div><small>Total tonelaje recibido</small><b id="recTW">0,00</b></div></div>
+<div class="tot"><div><small id="recTNL">Total bateas recibidas</small><b id="recTN">0</b></div><div><small>Total tonelaje recibido</small><b id="recTW">0,00</b></div></div>
 <div class="links">
  <button class="link" type="button" data-imp>Importar reporte anterior</button>
  <button class="link" type="button" data-new="rec">Empezar nuevo lote</button>
@@ -164,12 +165,13 @@ dialog textarea{min-height:200px;font-size:14px}
 
 <section class="card" aria-labelledby="t2">
 <span class="kick">Sección 2</span>
-<h2 id="t2">Despacho Rotainers FULL CAÍ-Tpm</h2>
+<h2 id="t2">Despacho</h2>
 <p class="lead">El registro del lote se guarda en este equipo. Si no hay despachos, el reporte lo indica como inactivo.</p>
+<label class="f">Tipo de equipo<input type="text" id="despEq" autocomplete="off" placeholder="Ej.: Rotainers FULL CAÍ-Tpm"></label>
 <form class="add" id="despForm" novalidate>
  <h3 id="despTitle">Despacho de este turno</h3>
  <div class="g2">
-  <label class="f">Rotainers<input type="number" id="despN" inputmode="numeric" min="0" step="1" placeholder="04"></label>
+  <label class="f"><span id="despNL">Rotainers</span><input type="number" id="despN" inputmode="numeric" min="0" step="1" placeholder="04"></label>
   <label class="f">Tonelaje (wmt)<input type="text" id="despW" inputmode="decimal" autocomplete="off" placeholder="110,00"></label>
  </div>
  <details id="despMore"><summary class="hint" style="cursor:pointer">Otra fecha o turno</summary>
@@ -183,7 +185,7 @@ dialog textarea{min-height:200px;font-size:14px}
 </form>
 <ul class="list" id="despList"></ul>
 <p class="empty" id="despEmpty">Aún no hay despachos. Agrega el de este turno o importa tu último reporte.</p>
-<div class="tot"><div><small>Total rotainers despachados</small><b id="despTN">0</b></div><div><small>Total tonelaje despachado</small><b id="despTW">0,00</b></div></div>
+<div class="tot"><div><small id="despTNL">Total rotainers despachados</small><b id="despTN">0</b></div><div><small>Total tonelaje despachado</small><b id="despTW">0,00</b></div></div>
 <div class="links">
  <button class="link" type="button" data-imp>Importar reporte anterior</button>
  <button class="link" type="button" data-new="desp">Empezar nuevo lote</button>

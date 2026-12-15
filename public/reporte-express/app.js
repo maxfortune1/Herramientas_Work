@@ -14,7 +14,7 @@ function nowDefaults(){const d=new Date(),t=turnoAt(d),day=new Date(d);if(t==="C
 
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-st=Object.assign({cliente:"BHP",lote:"",rec:[],desp:[],extra:"",noInc:true,inc:"",autoOn:true},st||{});
+st=Object.assign({cliente:"BHP",lote:"",rec:[],desp:[],extra:"",noInc:true,inc:"",autoOn:true,recEq:"Bateas Off Grade",despEq:"Rotainers FULL CAÍ-Tpm"},st||{});
 // Date, shift and day/night always start from the current clock; the lot data is what persists.
 Object.assign(st,nowDefaults());
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -25,6 +25,14 @@ const tag=()=>"T"+st.turno;
 const L={rec:{list:"recList",n:"recN",w:"recW",d:"recD",t:"recT",more:"recMore",save:"recSave",err:"recErr",title:"recTitle",tn:"recTN",tw:"recTW",unit:"bateas",head:"Registro de este turno"},
          desp:{list:"despList",n:"despN",w:"despW",d:"despD",t:"despT",more:"despMore",save:"despSave",err:"despErr",title:"despTitle",tn:"despTN",tw:"despTW",unit:"rotainers",head:"Despacho de este turno"}};
 const editing={rec:-1,desp:-1};
+// Equipment type of each section (free text, e.g. "Bateas Off Grade"); the first word is the unit counted.
+const DEF_EQ={rec:"Bateas",desp:"Rotainers"};
+const eqName=k=>(st[k+"Eq"]||"").trim()||DEF_EQ[k];
+const eqUnit=k=>eqName(k).split(/\s+/)[0];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fem=k=>/as$/i.test(eqUnit(k));
+const verb=k=>(k==="rec"?"recibid":"despachad")+(fem(k)?"as":"os");
+function eqLabels(){for(const k of ["rec","desp"]){const u=eqUnit(k);L[k].unit=u.toLowerCase();$(k+"NL").textContent=cap(u);$(k+"TNL").textContent=`Total ${u.toLowerCase()} ${verb(k)}`}}
 const totals=a=>a.reduce((s,r)=>({n:s.n+r.n,w:s.w+r.w}),{n:0,w:0});
 const isToday=r=>r.d===st.fecha&&r.t===tag();
 
@@ -82,17 +90,17 @@ function buildText(){
  const out=[];
  const lote=st.lote.trim();
  out.push(`Reporte Express – ${st.cliente.trim()||"BHP"} - ${ddmmyyyy(st.fecha)} – Turno ${st.turno}${lote?" "+lote:""}`,"");
- out.push("1.- Recepción Bateas Off Grade:","");
+ out.push(`1.- Recepción ${eqName("rec")}:`,"");
  st.rec.forEach(r=>out.push(`- ${ddmm(r.d)} ${r.t}: ${pad(r.n)} - ${fmtW(r.w)} wmt`));
  if(!st.rec.length)out.push("- Sin recepción registrada.");
  const tr=totals(st.rec);
- out.push("",`Total Bateas Recibidas: ${tr.n}`,"",`Total Tonelaje Recibido: ${fmtW(tr.w)} wmt`,"","---------------------------------","");
- if(!st.desp.length){out.push("2.- Despacho Rotainers FULL CAÍ-Tpm (inactivo)")}
+ out.push("",`Total ${cap(eqUnit("rec"))} ${cap(verb("rec"))}: ${tr.n}`,"",`Total Tonelaje Recibido: ${fmtW(tr.w)} wmt`,"","---------------------------------","");
+ if(!st.desp.length){out.push(`2.- Despacho ${eqName("desp")} (inactivo)`)}
  else{
-  out.push("2.- Despacho Rotainers FULL CAÍ-Tpm:","");
+  out.push(`2.- Despacho ${eqName("desp")}:`,"");
   st.desp.forEach(r=>out.push(`- ${ddmm(r.d)} ${r.t}: ${pad(r.n)} - ${fmtW(r.w)} wmt`));
   const td=totals(st.desp);
-  out.push("",`Total Rotainers Despachados: ${td.n}`,"",`Total Tonelaje Despachado: ${fmtW(td.w)} wmt`);
+  out.push("",`Total ${cap(eqUnit("desp"))} ${cap(verb("desp"))}: ${td.n}`,"",`Total Tonelaje Despachado: ${fmtW(td.w)} wmt`);
  }
  out.push("","---------------------------------","","3.- Actividades Relevantes","");
  const acts=[];
@@ -108,8 +116,8 @@ function autoLine(){
  const sum=a=>{const x=a.filter(isToday);return x.length?{n:x.reduce((s,r)=>s+r.n,0)}:null};
  const r=sum(st.rec);if(!r)return"";
  const d=sum(st.desp);
- let s=`Recepción de ${pad(r.n)} bateas en turno ${st.jornada}`;
- if(d)s+=` y despacho de ${pad(d.n)} rotainers`;
+ let s=`Recepción de ${pad(r.n)} ${eqUnit("rec").toLowerCase()} en turno ${st.jornada}`;
+ if(d)s+=` y despacho de ${pad(d.n)} ${eqUnit("desp").toLowerCase()}`;
  return s+".";
 }
 
@@ -125,6 +133,8 @@ function render(){
 
 /* ---------- Header and section 3 inputs ---------- */
 $("cliente").value=st.cliente;$("lote").value=st.lote;$("fecha").value=st.fecha;
+$("recEq").value=st.recEq;$("despEq").value=st.despEq;
+for(const k of ["rec","desp"])$(k+"Eq").addEventListener("input",()=>{st[k+"Eq"]=$(k+"Eq").value;save();eqLabels();renderList(k);render()});
 $("extra").value=st.extra;$("inc").value=st.inc;$("noInc").checked=st.noInc;
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name=${n}][value="${v}"]`);if(r)r.checked=true};
 setRadio("turno",st.turno);setRadio("jornada",st.jornada);
@@ -152,8 +162,10 @@ $("impGo").addEventListener("click",()=>{
  const ref=new Date(st.fecha+"T12:00:00"),refY=ref.getFullYear(),refM=ref.getMonth()+1;
  const lines=txt.split(/\r?\n/).map(s=>s.replace(/[⁠​﻿]/g,""));
  // Lines between "1.-" and "2.-" are recepción; after "2.-" until "3.-" are despacho.
- let sec=0;const rec=[],desp=[];
+ let sec=0;const rec=[],desp=[],eq={};
  for(const ln of lines){
+  const em=ln.match(/^\s*([12])\s*\.-\s*(?:Recepci[oó]n|Despacho)\s+(.+?)\s*(?:\(inactivo\))?\s*:?\s*$/i);
+  if(em&&em[2])eq[em[1]==="1"?"recEq":"despEq"]=em[2];
   if(/^\s*1\s*\.-/.test(ln))sec=1;else if(/^\s*2\s*\.-/.test(ln))sec=2;else if(/^\s*3\s*\.-/.test(ln))sec=3;
   const m=ln.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\s*(T[ABC])\s*:\s*(\d+)\s*-\s*([\d.,]+)\s*wmt/i);
   if(!m||(sec!==1&&sec!==2))continue;
@@ -165,6 +177,7 @@ $("impGo").addEventListener("click",()=>{
  const h=lines.find(l=>/Reporte Express/i.test(l));
  if(h){const p=h.split(/\s[–-]\s/).map(s=>s.trim());if(p[1])st.cliente=p[1];const lm=h.match(/Turno\s+[ABC]\s+(.+)$/i);if(lm)st.lote=lm[1].trim()}
  st.rec=sortRows(rec);st.desp=sortRows(desp);
+ Object.assign(st,eq);$("recEq").value=st.recEq;$("despEq").value=st.despEq;eqLabels();
  save();$("cliente").value=st.cliente;$("lote").value=st.lote;
  renderList("rec");renderList("desp");render();$("impDlg").close();
  $("msg").textContent="";
@@ -178,4 +191,4 @@ $("newDlg").addEventListener("close",()=>{
  resetForm(newK);renderList(newK);render();
 });
 
-resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render();
+eqLabels();resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render();
