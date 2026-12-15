@@ -55,10 +55,9 @@ function submitList(k,e){
  let t=($(c.t).value||tag()).toUpperCase().trim();if(/^[ABC]$/.test(t))t="T"+t;
  if(!(n>=0)||!(w>=0)){$(c.err).textContent=`Ingresa ${c.unit} y tonelaje.`;return}
  if(!/^T[ABC]$/.test(t)){$(c.err).textContent="El turno debe ser TA, TB o TC.";return}
+ // every click adds its own row, even for the same date and shift; editing replaces only the row being edited
  const row={d,t,n,w},rows=st[k];
- if(editing[k]>=0)rows.splice(editing[k],1);
- const same=rows.findIndex(r=>r.d===d&&r.t===t);
- if(same>=0)rows[same]=row;else rows.push(row);
+ if(editing[k]>=0)rows.splice(editing[k],1,row);else rows.push(row);
  sortRows(rows);save();
  renderList(k,rows.indexOf(row));resetForm(k);render();
 }
@@ -106,8 +105,9 @@ function buildText(){
  return out.join("\n");
 }
 function autoLine(){
- const r=st.rec.find(isToday);if(!r)return"";
- const d=st.desp.find(isToday);
+ const sum=a=>{const x=a.filter(isToday);return x.length?{n:x.reduce((s,r)=>s+r.n,0)}:null};
+ const r=sum(st.rec);if(!r)return"";
+ const d=sum(st.desp);
  let s=`Recepción de ${pad(r.n)} bateas en turno ${st.jornada}`;
  if(d)s+=` y despacho de ${pad(d.n)} rotainers`;
  return s+".";
