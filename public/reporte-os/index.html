@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de OS ULOG</title>
+<meta name="description" content="Sube el Reporte de OS ULOG y ve los KPI y gráficas por cliente y por transportista, el FDR mov del GPS, el cumplimiento de vueltas y el ranking de sucursales. Se descarga en Excel.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as Estatus de nómina: Excel-like tiles and tables, green / yellow / red status cells. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--ok:#00B37A;
+ --xHead:#44546A;--xAux:#7F7F7F;
+ --sOk:light-dark(#C6EFCE,#1D4A2B);--sOkT:light-dark(#005A1E,#9FE3B0);
+ --sVen:light-dark(#FFEB9C,#4A3F12);--sVenT:light-dark(#7A4400,#FFD98A);
+ --sBad:light-dark(#FFC7CE,#4E1F25);--sBadT:light-dark(#8B0000,#FFB3BC);
+ --cTer:#2F75B5;--cCan:#C00000;--cCur:#A5A5A5;--cOk:#00B050;--cHi:#ED7D31;--cZero:#7F7F7F;--cNo:light-dark(#D9D9D9,#3A464F)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3,h4{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+main.wrap{max-width:1500px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top .wrap{padding-top:16px;padding-bottom:18px}
+.back{display:inline-block;margin-bottom:6px;font-size:14px;font-weight:600;text-decoration:none}
+.top h1{font-size:clamp(22px,5.5vw,30px)}
+.top p{margin:4px 0 0;font-size:14px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.card h2{font-size:21px;margin-bottom:4px}
+.lead{margin:0 0 14px;color:var(--mut);font-size:14.5px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+input[type=date],input[type=search],select{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.hint{font-size:13px;font-weight:500;color:var(--mut)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.err{margin:10px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+
+/* Upload: red like a missing base until it is loaded */
+.db{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between;border:1px solid var(--line);border-left:6px solid #E02424;border-radius:14px;padding:12px 14px;background:var(--bg)}
+.db.on{border-left-color:var(--ok)}
+.db b{display:block;font-family:Outfit,Arial,sans-serif;font-size:17px}
+.db .st{display:block;font-size:13px;color:#C81E1E;font-weight:600}
+.db.on .st{color:var(--mut);font-weight:500}
+.db input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.db.over{outline:3px dashed var(--blue);outline-offset:4px}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.seg button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* Tiles (as in the Excel dashboard) */
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tile{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.tile small{display:block;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--xHead);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b{display:block;padding:8px 10px 2px;font-family:Outfit,Arial,sans-serif;font-size:clamp(20px,2.4vw,28px);text-align:center;background:light-dark(#F2F4F7,#202A31);font-variant-numeric:tabular-nums;color:var(--tc,var(--xHead))}
+.tile span{display:block;padding:0 8px 8px;text-align:center;font-size:11.5px;color:var(--mut);background:light-dark(#F2F4F7,#202A31);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.g small{background:#006100}.tile.g{--tc:light-dark(#006100,#7BD88F)}
+.tile.r small{background:#9C0006}.tile.r{--tc:light-dark(#9C0006,#FF9AA6)}
+.tile.y small{background:#9C5700}.tile.y{--tc:light-dark(#9C5700,#FFC266)}
+.tile.k small{background:#595959}.tile.k{--tc:light-dark(#595959,#C8CDD2)}
+.tile.b small{background:#1F4E79}.tile.b{--tc:light-dark(#1F4E79,#8CC4F0)}
+.tile b.ok,.tile b.ok+span{background:var(--sOk);color:var(--sOkT)}.tile b.ven,.tile b.ven+span{background:var(--sVen);color:var(--sVenT)}.tile b.bad,.tile b.bad+span{background:var(--sBad);color:var(--sBadT)}
+
+.dgrid{display:grid;gap:14px;margin-top:14px}
+@media(min-width:1100px){.dgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.dgrid.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.chart{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chart h4{margin:0 0 8px;font-size:15px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg text{font:11px Inter,Arial,sans-serif;fill:var(--mut)}
+.chart svg .lab{fill:var(--ink);font-weight:600}
+.donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.donut .ring{width:124px;height:124px;border-radius:50%;flex:none;display:grid;place-items:center}
+.donut .ring span{width:78px;height:78px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:19px;line-height:1.05}
+.donut .ring span small{display:block;font:500 11px Inter,Arial,sans-serif;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut)}
+.leg.col{flex-direction:column;gap:5px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leg b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hb{display:grid;gap:7px}
+.hb .r{display:grid;grid-template-columns:minmax(110px,230px) minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:12.5px}
+.hb .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .bk{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--bg)}
+.hb .bk span{height:100%}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+
+/* Tables with the Excel header colours */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 8px}
+.tools input{flex:1 1 220px;max-width:360px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch;max-height:72vh}
+table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.t th{position:sticky;top:0;z-index:1;background:var(--xHead);color:#fff;font-weight:600;text-align:center;padding:7px 8px;white-space:nowrap;border-right:1px solid rgba(255,255,255,.18);cursor:pointer;user-select:none}
+.t th.l{text-align:left}
+.t th[aria-sort]::after{content:" \25BC";font-size:9px}.t th[aria-sort=ascending]::after{content:" \25B2"}
+.t td{padding:5px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:right}
+.t td.l{text-align:left;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.t td.c{text-align:center}
+.t tr.tot td{background:color-mix(in srgb,var(--xHead) 16%,var(--card));font-weight:700}
+.t td.ok{background:var(--sOk);color:var(--sOkT);font-weight:600}
+.t td.ven{background:var(--sVen);color:var(--sVenT);font-weight:600}
+.t td.bad{background:var(--sBad);color:var(--sBadT);font-weight:600}
+.t td.ok::before{content:"\2714\FE0E\00a0"}.t td.bad::before{content:"\2716\FE0E\00a0"}.t td.ven::before{content:"\26A0\FE0E\00a0"}
+.medal{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:12.5px;background:var(--line);color:var(--ink)}
+.medal.m1{background:#F2C94C;color:#5C4700}.medal.m2{background:#C9D1D9;color:#33404A}.medal.m3{background:#E0A36A;color:#5A3418}
+.more{margin-top:8px}
+.empty{padding:30px 14px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+
+@media(max-width:1000px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile small{white-space:normal;line-height:1.25}.tile span{white-space:normal;line-height:1.3}.hb .r{grid-template-columns:minmax(0,1fr) 52px}.hb .r .n{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Reporte de OS ULOG</h1>
+<p id="sub">Sube el reporte de OS y ve los KPI por cliente, transportista y sucursal</p>
+</div></header>
+
+<main class="wrap">
+
+<section class="card" aria-labelledby="s1">
+ <h2 id="s1">1. Reporte de OS</h2>
+ <p class="lead">El Excel «reporte_de_os_ulog» tal como sale del sistema (.xlsx). Se lee en este equipo y queda guardado aquí; no se envía a ningún lado.</p>
+ <div class="db" id="db"><div><b>Reporte de OS ULOG</b><span class="st" id="dbSt">Falta subirlo</span></div>
+  <label class="btn pri" id="bLoad"><span id="bLoadT">Subir Excel</span><input type="file" id="file" accept=".xlsx"></label></div>
+ <div class="prog" id="prog" hidden><i id="progI"></i></div>
+ <p class="err" id="eLoad" role="alert"></p><p class="msg" id="mLoad" role="status"></p>
+</section>
+
+<section class="card" aria-labelledby="s2" id="cFil" hidden>
+ <h2 id="s2">2. Filtros</h2>
+ <p class="lead">Período por fecha de creación de la OS. Todo lo de abajo se recalcula al cambiar un filtro.</p>
+ <div class="g4">
+  <label class="f">Desde<input type="date" id="fD"></label>
+  <label class="f">Hasta<input type="date" id="fH"></label>
+  <label class="f">Sucursal<select id="fS"><option value="">Todas</option></select></label>
+  <label class="f">Cliente<select id="fC"><option value="">Todos</option></select></label>
+  <label class="f">Transportista<select id="fT"><option value="">Todos</option></select></label>
+ </div>
+ <div class="seg" id="quick" role="group" aria-label="Período rápido"><button type="button" data-q="30">Último mes</button><button type="button" data-q="mes">Este mes</button><button type="button" data-q="ant">Mes anterior</button><button type="button" data-q="90">Últimos 3 meses</button><button type="button" data-q="ano">Este año</button><button type="button" data-q="todo">Todo el archivo</button></div>
+</section>
+
+<div id="out" hidden>
+<section class="card" aria-labelledby="s3">
+ <div class="bar"><h2 id="s3">Dashboard de OS</h2>
+  <div class="acts"><button class="btn" type="button" id="bCopy">Copiar resumen</button><button class="btn xl" type="button" id="bXls">Descargar Excel</button></div></div>
+ <p class="lead" id="dTitle"></p>
+ <p class="msg" id="mX" role="status"></p>
+ <div class="tiles" id="tiles"></div>
+ <p class="hint">FDR mov = segundos entre señales GPS con el camión en movimiento. Bien: 1 a 120 s. Mal: más de 120 s o 0 (sin señal). Se cuentan las OS que tienen FDR mov (iniciaron viaje). Cumplimiento de vueltas = vueltas reales ÷ vueltas meta de las OS terminadas. Colores: FDR mov bien ≥ 90 % verde, ≥ 70 % amarillo; cumplimiento ≥ 100 % verde, ≥ 80 % amarillo; cancelación ≤ 5 % verde, ≤ 10 % amarillo.</p>
+ <div class="dgrid">
+  <div class="chart"><h4 id="hTime">OS por mes</h4><div id="chTime"></div></div>
+  <div class="chart"><h4>Estado de las OS</h4><div id="chEst"></div></div>
+  <div class="chart"><h4>Calidad de señal GPS (FDR mov)</h4><div id="chFdr"></div></div>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="s4">
+ <h2 id="s4">Por cliente</h2>
+ <p class="lead">Los 10 clientes con más OS en el período, con la calidad del FDR mov de sus OS. La tabla tiene todos; toca un encabezado para ordenar.</p>
+ <div class="dgrid two">
+  <div class="chart"><h4>OS por cliente (top 10)</h4><div id="chCli"></div></div>
+  <div class="chart"><h4>FDR mov bien y cumplimiento de vueltas (top 10)</h4><div id="chCli2"></div></div>
+ </div>
+ <div class="tools"><input type="search" id="qC" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="hint" id="nC"></span></div>
+ <div class="tw"><table class="t" id="tC"></table></div>
+ <button class="btn more" type="button" id="mC" hidden>Ver todos</button>
+</section>
+
+<section class="card" aria-labelledby="s5">
+ <h2 id="s5">Por transportista</h2>
+ <p class="lead">Los 10 transportistas con más OS en el período, con la calidad del FDR mov de sus OS. La tabla tiene todos; toca un encabezado para ordenar.</p>
+ <div class="dgrid two">
+  <div class="chart"><h4>OS por transportista (top 10)</h4><div id="chTra"></div></div>
+  <div class="chart"><h4>FDR mov bien y cumplimiento de vueltas (top 10)</h4><div id="chTra2"></div></div>
+ </div>
+ <div class="tools"><input type="search" id="qT" placeholder="Buscar transportista" aria-label="Buscar transportista"><span class="hint" id="nT"></span></div>
+ <div class="tw"><table class="t" id="tT"></table></div>
+ <button class="btn more" type="button" id="mT" hidden>Ver todos</button>
+</section>
+
+<section class="card" aria-labelledby="s6">
+ <div class="bar"><h2 id="s6">Ranking de sucursales</h2>
+  <label class="f" style="flex-direction:row;align-items:center;gap:8px">Ordenar por<select id="rk" style="width:auto"><option value="fOk">FDR mov bien (%)</option><option value="cum">Cumplimiento de vueltas</option><option value="os">Cantidad de OS</option><option value="can">Menor cancelación</option><option value="fMed">Menor FDR mov mediano</option></select></label></div>
+ <p class="lead">Sucursales ULOG del período (con el filtro de cliente y transportista, si hay).</p>
+ <div class="chart" style="margin-bottom:12px"><h4 id="hRk">FDR mov bien por sucursal</h4><div id="chRk"></div></div>
+ <div class="tw"><table class="t" id="tR"></table></div>
+</section>
+</div>
+
+</main>
+<script src="/reporte-os/app.js"></script>
+</body>
+</html>
