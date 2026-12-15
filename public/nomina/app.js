@@ -458,7 +458,7 @@ async function download(){
  const btn=$("bXls");btn.disabled=true;$("mX").textContent="Armando el Excel…";
  try{
   if(!("DecompressionStream" in window))throw new Error("old");
-  const z=unzip(await (await fetch("plantilla.xlsx",{cache:"no-cache"})).arrayBuffer());
+  const z=unzip(await (await fetch("/nomina/plantilla.xlsx",{cache:"no-cache"})).arrayBuffer());
   const R=res.rows,edit={};
   // Nomina: A–E typed values, F–J with the calculated values cached (Excel recalculates on open anyway).
   let s1=await zipText(z,"xl/worksheets/sheet1.xml");
