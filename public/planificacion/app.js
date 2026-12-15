@@ -234,7 +234,7 @@ function renderGrid(){
   h+=`<tr class="ttl"><td colspan="${span}"><div class="tt">${esc(st.act.n||"Activación de equipos")}</div></td></tr>`+head;
   AK.forEach((k,i)=>{h+=`<tr><td class="lbl">${k}</td>${days.map(d=>{const v=A[i][d];return v?`<td class="c ${v==="IN"?"in":"out"}">${v}</td>`:`<td class="c" style="cursor:default"></td>`}).join("")}<td class="tot"></td></tr>`});
  }
- const R=tvRate(),M=v=>fmt(v/1e6,v&&v<1e5?2:1);
+ const R=tvRate(),M=v=>"$"+fmt(Math.round(v));
  st.et.forEach((e,i)=>{
   const s=S[i];const off=validDate(e.inicio)?diff(days[0],e.inicio):0;
   h+=`<tr class="ttl"><td colspan="${span}"><div class="tt">${esc(e.nombre||"Etapa "+(i+1))}${e.prov?`<span>${esc(e.prov)}</span>`:""}</div></td></tr>`+head;
@@ -247,10 +247,10 @@ function renderGrid(){
   });
   // cost of each day: that day's trips in this stage x the per-trip rate
   if(R!=null){let tt=0;
-   h+=`<tr class="cost"><td class="lbl" title="Viajes del día × tarifa $${fmt(R)}, en millones de $">Costo M$</td>${days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k].reduce((a,b)=>a+b,0):0;tt+=v;
+   h+=`<tr class="cost"><td class="lbl" title="Viajes del día × tarifa $${fmt(R)}">Costo</td>${days.map((d,di)=>{const k=di-off;const v=k>=0&&k<s.days.length?s.days[k].reduce((a,b)=>a+b,0):0;tt+=v;
     return v?`<td class="c m" title="${lbl(d)}: ${fmt(v)} viajes × $${fmt(R)} = $${fmt(v*R)}">${M(v*R)}</td>`:`<td class="c m z"></td>`}).join("")}<td class="tot m" title="${fmt(tt)} viajes × $${fmt(R)} = $${fmt(tt*R)}">${tt?M(tt*R):""}</td></tr>`}
  });
- $("grid").innerHTML=h;
+ $("grid").innerHTML=h;$("grid").classList.toggle("money",R!=null);
 }
 $("grid").addEventListener("click",ev=>{
  const c=ev.target.closest("td.c[data-e]");if(!c)return;
