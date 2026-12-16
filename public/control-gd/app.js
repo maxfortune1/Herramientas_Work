@@ -135,6 +135,7 @@ function summary(){
  $("thumbs").innerHTML=P.map(p=>st.ph[p.k]?`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k].d}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`:`<div class="none"><i>Sin foto</i><span>${esc(p.short)}</span></div>`).join("");
  const no=P.filter(p=>!st.ph[p.k]);$("doneB").textContent=no.length?"Sin foto: "+no.map(p=>p.short).join(", "):"Control completo";$("doneB").classList.toggle("warn",no.length>0);
  $("msg").textContent="";
+ $("inApp").hidden=!inApp;
  if(!st.celebrated){st.celebrated=true;save();confetti()}
 }
 const fileName=()=>`ControlGD_${(st.transporte||"transporte").trim().replace(/[^\wÁÉÍÓÚáéíóúÑñ-]+/g,"_").slice(0,30)}_${(st.ts||stamp(new Date())).replace(" ","_").replace(":","")}.pdf`;
@@ -184,7 +185,7 @@ function makePdf(){
  if(!window.jspdf||!window.jspdf.jsPDF){msg("El generador de PDF aún está cargando; intenta de nuevo en unos segundos.");return null}
  try{return{blob:buildPdf().output("blob"),name:fileName()}}catch(e){msg("No se pudo generar el PDF.");return null}
 }
-function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const subject=()=>`Control GD, Checklist y Flexible – ${st.transporte} – ${st.ts}`;
 const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\n${attached()}`;
 function attached(){
@@ -199,15 +200,23 @@ function attached(){
 // WhatsApp keeps only the text and drops the file when both are shared together (always on Android, sometimes on iPhone),
 // so for WhatsApp we share the PDF alone on every phone and copy the message to the clipboard to paste in the chat.
 function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return true}}catch(e){}return false}
+// Browsers inside other apps (WhatsApp, Instagram, Facebook, Gmail, LinkedIn, Android "wv") often cannot download files or open the share menu.
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|LinkedInApp|GSA\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
+let busy=false; // a second tap while the share menu is opening makes it fail ("share already in progress")
 async function sendVia(app){
+ if(busy)return;
  const r=makePdf();if(!r)return;
+ busy=true;try{await shareOrSend(app,r)}finally{busy=false}
+}
+async function shareOrSend(app,r){
  const file=new File([r.blob],r.name,{type:"application/pdf"});
  const wa=app!=="mail";
  const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file]};
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   const copied=wa&&copyText(bodyText());
   try{await navigator.share(data);if(copied){msg("Listo. El resumen quedó copiado: pégalo en el chat de WhatsApp para enviarlo junto al PDF.");return}msg(app==="mail"?"Listo. Si no lo enviaste, vuelve a tocar Enviar por correo.":"Listo. Si no lo enviaste, vuelve a tocar Enviar por WhatsApp.");return}
-  catch(e){if(e&&e.name==="AbortError"){msg("");return}}
+  catch(e){if(e&&e.name==="AbortError"){msg("");return}
+   if(e&&e.name==="NotAllowedError"){msg("El teléfono no dejó abrir el menú para compartir. Toca el botón otra vez.");return}}
  }
  download(r.blob,r.name);
  if(app==="mail"){msg(`Se descargó ${r.name}. Adjúntalo en el correo que se abrió.`);location.href=`mailto:?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(bodyText()+`\n\n(Adjuntar el archivo ${r.name})`)}`}

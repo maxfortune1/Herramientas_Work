@@ -100,6 +100,7 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(i
 .note{font-size:14px;color:var(--mut);margin:12px 0 0}
 .msg{margin:0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
 .done-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:light-dark(#00704C,#5EF0B8);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:17px;margin-bottom:14px}
+.inapp{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--orBg);color:light-dark(#8A4B00,#FFC27A);font-size:14px;line-height:1.45}
 .done-badge.warn{background:color-mix(in srgb,var(--or) 16%,var(--card));color:light-dark(#8A4B00,#FFC27A)}
 
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
@@ -155,6 +156,7 @@ dialog .row{margin-top:16px}
 <span class="done-badge" id="doneB">Control completo</span>
 <dl id="sumDl"></dl>
 <div class="thumbs" id="thumbs"></div>
+<p class="inapp" id="inApp" hidden>Estás usando el navegador de otra app (WhatsApp, Instagram, Gmail…), que a veces no deja descargar ni compartir archivos. Si un botón no responde, abre esta página en Chrome o Safari: menú <b>⋮</b> o <b>…</b> › <b>Abrir en el navegador</b>.</p>
 <div class="acts">
 <button class="btn big pdfb" id="pdf" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar PDF</button>
 <button class="btn big wa" id="wa" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>Enviar por WhatsApp</button>
@@ -162,7 +164,7 @@ dialog .row{margin-top:16px}
 <p class="msg" id="msg" role="status"></p>
 <button class="btn" id="reset" type="button">Nuevo control</button>
 </div>
-<p class="note">Los tres botones usan el mismo PDF, con los datos y las tres fotos. <b>WhatsApp</b> y <b>Correo</b> abren el menú Compartir del teléfono con el PDF adjunto: elige WhatsApp, o Gmail u Outlook. Si el teléfono no permite adjuntar desde el navegador, se descarga el PDF y se abre WhatsApp o el correo para que lo adjuntes. Toca una foto para verla en grande o cambiarla.</p>
+<p class="note">Los tres botones usan el mismo PDF, con los datos y las fotos que tomaste. <b>WhatsApp</b> y <b>Correo</b> abren el menú Compartir del teléfono con el PDF adjunto: elige WhatsApp, o Gmail u Outlook. Si el teléfono no permite adjuntar desde el navegador, se descarga el PDF y se abre WhatsApp o el correo para que lo adjuntes. Toca una foto para verla en grande o cambiarla.</p>
 </section>
 
 </main>
