@@ -14,9 +14,9 @@ const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>';
 
 $("photoSteps").innerHTML=P.map((p,i)=>`<section class="card step" data-k="${p.k}" aria-labelledby="t${i+1}">
-<span class="kick">Paso ${i+2} de 5</span>
+<span class="kick">Paso ${i+2} de 5 · opcional</span>
 <h2 id="t${i+1}">Foto: ${esc(p.t)}</h2>
-<p class="lead">${esc(p.lead)}</p>
+<p class="lead">${esc(p.lead)} Si no tienes el documento, puedes seguir sin foto.</p>
 <div class="box" id="box-${p.k}">
 <label class="shot" for="cam-${p.k}">${CAM}<b>Tomar foto</b><small>Se abre la cámara del teléfono</small></label>
 <div class="pic"><img id="img-${p.k}" alt="Foto: ${esc(p.t)}"><span class="stamp" id="ts-${p.k}"></span>
@@ -51,22 +51,25 @@ function showTs(){const o=$("tsOut");o.textContent=st.ts?st.ts+" h":"Se registra
 function showPhoto(k){
  const ph=st.ph[k];$(`box-${k}`).classList.toggle("has",!!ph);
  if(ph){$(`img-${k}`).src=ph.d;$(`ts-${k}`).textContent=ph.t}
+ if(typeof steps!=="undefined")navLabel();
 }
 const okData=()=>st.nombre.trim()&&st.transporte.trim()&&st.jornada&&st.turno;
 function valid(i){
  if(i===0)return okData()?"":"Completa nombre, transporte y jornada.";
- if(i>=1&&i<=3)return st.ph[P[i-1].k]?"":"Falta la foto para continuar.";
+ // GD, checklist and flexibles are optional: a missing document never blocks the report.
  return "";
 }
 const reached=()=>{let r=0;while(r<4&&!valid(r))r++;return r};
+const hasPh=j=>j>=1&&j<=3&&!!st.ph[P[j-1].k];
+function navLabel(){const i=st.step;$("next").textContent=i>=1&&i<=3&&!hasPh(i)?(i===3?"Seguir sin foto y revisar →":"Seguir sin foto →"):i===3?"Revisar y enviar →":"Siguiente →"}
 
 function go(i,dir){
  st.step=i;save();
  steps.forEach((s,j)=>{s.classList.toggle("on",j===i);if(j===i)s.style.setProperty("--from",(dir<0?-40:40)+"px")});
- document.querySelectorAll("#dots li").forEach((li,j)=>{li.classList.toggle("on",j===i);li.classList.toggle("done",j!==i&&j<4&&!valid(j));li.querySelector("button").setAttribute("aria-current",j===i?"step":"false")});
+ document.querySelectorAll("#dots li").forEach((li,j)=>{li.classList.toggle("on",j===i);li.classList.toggle("done",j!==i&&(j===0?!valid(0):hasPh(j)));li.querySelector("button").setAttribute("aria-current",j===i?"step":"false")});
  $("prev").disabled=i===0;
  $("nav").classList.toggle("last",i===4);
- $("next").textContent=i===3?"Revisar y enviar →":"Siguiente →";
+ navLabel();
  steps.forEach((_,j)=>{const e=$("e"+j);if(e)e.textContent=""});
  if(i===4)summary();
  window.scrollTo({top:0,behavior:calm?"auto":"smooth"});
@@ -129,7 +132,8 @@ $("vRetake").addEventListener("click",()=>{const k=$("view").dataset.k;$("view")
 const rowsData=ts=>[["Fecha y hora",ts],["Realizó",st.nombre],["Transporte",st.transporte],["Jornada",st.jornada],["Turno",st.turno?`${st.turno} · ${TURNOS[st.turno]}`:"-"]];
 function summary(){
  $("sumDl").innerHTML=rowsData(st.ts?st.ts+" h":"-").map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||"-")}</dd>`).join("");
- $("thumbs").innerHTML=P.map(p=>`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k]?st.ph[p.k].d:""}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`).join("");
+ $("thumbs").innerHTML=P.map(p=>st.ph[p.k]?`<button type="button" data-view="${p.k}"><img src="${st.ph[p.k].d}" alt="Foto: ${esc(p.t)}"><span>${esc(p.short)}</span></button>`:`<div class="none"><i>Sin foto</i><span>${esc(p.short)}</span></div>`).join("");
+ const no=P.filter(p=>!st.ph[p.k]);$("doneB").textContent=no.length?"Sin foto: "+no.map(p=>p.short).join(", "):"Control completo";$("doneB").classList.toggle("warn",no.length>0);
  $("msg").textContent="";
  if(!st.celebrated){st.celebrated=true;save();confetti()}
 }
@@ -146,15 +150,30 @@ function buildPdf(){
   d.setTextColor(...DEEP);d.setFont("helvetica","bold");d.text(a,M+2,y);
   d.setTextColor(...INK);d.setFont("helvetica","normal");d.text(String(b||"-"),x2,y);y+=8});
  d.setDrawColor(...LN);d.setLineWidth(.2);d.line(M,y-4,W-M,y-4);
- y+=4;
- P.forEach((p,i)=>{
+ // Document checklist: what is attached and what is missing; only the photos we have get a page.
+ const have=P.filter(p=>st.ph[p.k]),miss=P.filter(p=>!st.ph[p.k]);
+ y+=4;d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(12);d.text("Documentos",M,y);y+=6;
+ d.setFontSize(10);
+ P.forEach(p=>{const ok=!!st.ph[p.k];
+  d.setFont("helvetica","normal");d.setTextColor(...INK);d.text(p.t,M+2,y);
+  const lab=ok?"Incluido":"Falta",tw=d.getTextWidth(lab)+6;
+  d.setFillColor(...(ok?[220,244,232]:[255,232,214]));d.roundedRect(W-M-tw,y-4.3,tw,6,1.5,1.5,"F");
+  d.setFont("helvetica","bold");d.setTextColor(...(ok?[0,112,76]:[166,85,0]));d.text(lab,W-M-tw/2,y,{align:"center"});
+  d.setDrawColor(...LN);d.line(M,y+2.5,W-M,y+2.5);y+=8});
+ if(miss.length){
+  const txt=d.splitTextToSize(`Faltan: ${miss.map(p=>p.t).join(", ")}.`,W-2*M-8);const bh=8+txt.length*5;
+  d.setFillColor(255,241,221);d.roundedRect(M,y,W-2*M,bh,2,2,"F");
+  d.setFont("helvetica","bold");d.setFontSize(10);d.setTextColor(166,85,0);d.text(txt,M+4,y+6.5);y+=bh+6;
+ }else y+=2;
+ have.forEach((p,i)=>{
   const ph=st.ph[p.k];
-  if(i>0){d.addPage();head(`${st.transporte} · ${st.ts||""}`);y=34}
+  // the first photo stays on page 1 only if it still has a useful size there
+  if(i>0||H-16-(y+10)<120){d.addPage();head(`${st.transporte} · ${st.ts||""}`);y=34}
   d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(13);d.text(`${i+1}. ${p.t}`,M,y);
-  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MUT);d.text(ph?"Foto tomada: "+ph.t:"Sin foto",M,y+5.5);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MUT);d.text("Foto tomada: "+ph.t,M,y+5.5);
   y+=10;
-  if(ph){const maxW=W-2*M,maxH=H-16-y;const s=Math.min(maxW/ph.w,maxH/ph.h);const w=ph.w*s,h=ph.h*s;
-   d.addImage(ph.d,"JPEG",M+(maxW-w)/2,y,w,h,undefined,"FAST")}
+  const maxW=W-2*M,maxH=H-16-y;const s=Math.min(maxW/ph.w,maxH/ph.h);const w=ph.w*s,h=ph.h*s;
+  d.addImage(ph.d,"JPEG",M+(maxW-w)/2,y,w,h,undefined,"FAST");
  });
  const n=d.getNumberOfPages();
  for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);d.setTextColor(...MUT);d.text(`Control GD · ${st.nombre} · Página ${p} de ${n}`,W-M,H-6,{align:"right"})}
@@ -167,7 +186,14 @@ function makePdf(){
 }
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const subject=()=>`Control GD, Checklist y Flexible – ${st.transporte} – ${st.ts}`;
-const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\nSe adjunta el PDF con la guía de despacho, el checklist del tractocamión y los flexibles.`;
+const bodyText=()=>`Control GD, Checklist y Flexible\nFecha y hora: ${st.ts}\nRealizó: ${st.nombre}\nTransporte: ${st.transporte}\nJornada: ${st.jornada} · Turno: ${st.turno}\n\n${attached()}`;
+function attached(){
+ const lab={gd:"la guía de despacho",ck:"el checklist del tractocamión",fx:"los flexibles"},has=P.filter(p=>st.ph[p.k]),no=P.filter(p=>!st.ph[p.k]);
+ const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
+ let s=has.length?`Se adjunta el PDF con ${list(has.map(p=>lab[p.k]))}.`:"Se adjunta el PDF con los datos de la inspección.";
+ if(no.length)s+=`\nSin foto: ${list(no.map(p=>p.short))}.`;
+ return s;
+}
 // Browsers can only attach a file through the phone's share menu; there is no link that opens WhatsApp or mail with an attachment.
 // So both buttons open that menu with the PDF; where it is not available, they download the PDF and open WhatsApp or mail with the text.
 // WhatsApp keeps only the text and drops the file when both are shared together (always on Android, sometimes on iPhone),
