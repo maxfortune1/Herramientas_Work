@@ -59,6 +59,17 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .btn.mail{background:light-dark(#0B4F7A,#5CB8EE);border-color:light-dark(#0B4F7A,#5CB8EE);color:light-dark(#fff,#0E1A22)}
 .sendb{display:grid;gap:10px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.row:has(> [hidden]){grid-template-columns:minmax(0,1fr)}
+/* Days of the week to repeat on */
+.wdbox{margin:2px 0 6px 32px}
+.wd{display:flex;gap:6px;flex-wrap:wrap}
+.wd button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
+.wd button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.wdp{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wdp button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;font-size:13px;font-weight:600;cursor:pointer;color:var(--blueT)}
+.wdp button:hover{border-color:var(--blue)}
+.wdbox .hint{margin:8px 0 0}
+@media(max-width:420px){.wdbox{margin-left:0}.wd{flex-wrap:nowrap;gap:4px}.wd button{flex:1 1 0;width:auto;max-width:44px;height:38px;padding:0}}
 .msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
 .err{margin:6px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
 
@@ -277,7 +288,16 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
   <label><input type="radio" name="oE" value="sb"><span>Stand by</span></label>
   <label><input type="radio" name="oE" value="ter"><span>Término</span></label>
  </div></div>
- <label class="chk" id="oRepL"><input type="checkbox" id="oRep">Repetir en los días siguientes, hasta fin de mes</label>
+ <div id="oRepL">
+ <label class="chk"><input type="checkbox" id="oRep">Repetir hasta fin de mes</label>
+ <div class="wdbox" id="oDays" hidden>
+  <div class="wd" role="group" aria-label="Días en que se repite">
+   <button type="button" data-wd="0" aria-label="Lunes">L</button><button type="button" data-wd="1" aria-label="Martes">M</button><button type="button" data-wd="2" aria-label="Miércoles">M</button><button type="button" data-wd="3" aria-label="Jueves">J</button><button type="button" data-wd="4" aria-label="Viernes">V</button><button type="button" data-wd="5" aria-label="Sábado">S</button><button type="button" data-wd="6" aria-label="Domingo">D</button>
+  </div>
+  <div class="wdp"><button type="button" data-wdp="all">Todos</button><button type="button" data-wdp="lv">Lunes a viernes</button><button type="button" data-wdp="ls">Lunes a sábado</button></div>
+  <p class="hint" id="oDaysTxt"></p>
+ </div>
+</div>
  <p class="err" id="oErr" role="alert"></p>
  <div class="row"><button class="btn del" type="button" id="oDel">Quitar</button><button class="btn pri" type="button" id="oOk">Guardar</button></div>
  <button class="btn" type="button" id="oNo" style="width:100%;margin-top:10px;border:0">Cancelar</button>

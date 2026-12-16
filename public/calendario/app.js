@@ -147,18 +147,37 @@ function editOp(mon,d,j){
  opEd={mon,d,j};const r=j==null?{c:"",s:"",e:""}:wk(mon).ops[d][j];
  $("dOpsT").textContent=j==null?"Agregar operación":"Cambiar operación";$("dOpsP").textContent=dayLabel(mon,d);
  $("oC").value=r.c;$("oS").value=r.s;radio("oE",r.e||"");$("oErr").textContent="";
- $("oDel").hidden=j==null;$("oRepL").hidden=j!=null;$("oRep").checked=false;
+ $("oDel").hidden=j==null;$("oRepL").hidden=j!=null;$("oRep").checked=false;$("oDays").hidden=true;setDays(lastDays);
  open($("dOps"));if(j==null)setTimeout(()=>$("oC").focus(),60);
 }
 $("oNo").addEventListener("click",()=>close($("dOps")));
+// which days of the week a new operation repeats on (all by default; the last choice is kept while the page is open)
+let lastDays=[0,1,2,3,4,5,6];
+const WD_SHORT=["lunes","martes","miércoles","jueves","viernes","sábados","domingos"];
+const pickedDays=()=>[...document.querySelectorAll("#oDays [data-wd]")].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>+b.dataset.wd);
+function daysText(){const p=pickedDays();let t;
+ if(!p.length)t="Elige al menos un día.";
+ else if(p.length===7)t="Se repite todos los días hasta fin de mes.";
+ else if(p.join()==="0,1,2,3,4")t="Se repite de lunes a viernes hasta fin de mes.";
+ else if(p.join()==="0,1,2,3,4,5")t="Se repite de lunes a sábado hasta fin de mes.";
+ else{const n=p.map(i=>WD_SHORT[i]);t=`Se repite los ${n.length>1?n.slice(0,-1).join(", ")+" y "+n[n.length-1]:n[0]} hasta fin de mes.`}
+ $("oDaysTxt").textContent=t}
+function setDays(list){document.querySelectorAll("#oDays [data-wd]").forEach(b=>b.setAttribute("aria-pressed",String(list.includes(+b.dataset.wd))));daysText()}
+$("oRep").addEventListener("change",()=>{$("oDays").hidden=!$("oRep").checked;$("oErr").textContent=""});
+$("oDays").addEventListener("click",e=>{
+ const b=e.target.closest("[data-wd]"),p=e.target.closest("[data-wdp]");
+ if(b){b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));daysText();$("oErr").textContent=""}
+ else if(p){setDays(p.dataset.wdp==="lv"?[0,1,2,3,4]:p.dataset.wdp==="ls"?[0,1,2,3,4,5]:[0,1,2,3,4,5,6]);$("oErr").textContent=""}
+});
 $("oOk").addEventListener("click",()=>{
  const c=$("oC").value.trim(),s=$("oS").value.trim().toUpperCase(),e=radioV("oE");
  if(!c){$("oErr").textContent="Falta el cliente u operación.";$("oC").focus();return}
+ if(opEd.j==null&&$("oRep").checked&&!pickedDays().length){$("oErr").textContent="Elige al menos un día de la semana para repetir.";return}
  const{mon,d,j}=opEd,r={c,s,e};
  if(j==null){wkW(mon).ops[d].push(r);
-  // repeat on the following days up to the end of the month
-  if($("oRep").checked){const[y,mm]=st.mon.split("-").map(Number),end=iso(new Date(y,mm,0));
-   for(let t=addD(addD(mon,d),1);t<=end;t=addD(t,1)){const tm=mondayOf(parse(t)),ti=(parse(t).getDay()+6)%7,list=wkW(tm).ops[ti];
+  // repeat on the chosen days of the week, from the next day up to the end of the month
+  if($("oRep").checked){const[y,mm]=st.mon.split("-").map(Number),end=iso(new Date(y,mm,0)),days=pickedDays();lastDays=days;
+   for(let t=addD(addD(mon,d),1);t<=end;t=addD(t,1)){const tm=mondayOf(parse(t)),ti=(parse(t).getDay()+6)%7;if(!days.includes(ti))continue;const list=wkW(tm).ops[ti];
     if(!list.some(x=>x.c.toLowerCase()===c.toLowerCase()))list.push({...r,e:r.e==="ini"?"":r.e})}}}
  else wkW(mon).ops[d][j]=r;
  save();close($("dOps"));render();
