@@ -561,7 +561,7 @@ async function download(){
   for(const[name,e]of z)out.push([name,edit[name]!=null?await packEntry(edit[name]):e]);
   const d=new Date(),op=st.op.trim().replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g,"_").slice(0,40);
   const fname=`Estatus_Conductores_ANF${op?"_"+op:""}_${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}.xlsx`;
-  const u=URL.createObjectURL(zipBlob(out)),a=document.createElement("a");a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  const u=URL.createObjectURL(zipBlob(out)),a=document.createElement("a");a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   $("mX").textContent=`Se descargó ${fname}. Al abrirlo, Excel recalcula todas las pestañas.`;
  }catch(e){$("mX").textContent=e.message==="old"?"Este navegador es muy antiguo para armar el Excel. Actualízalo o usa Chrome.":"No se pudo generar el Excel."}
  btn.disabled=false;

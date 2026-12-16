@@ -332,17 +332,22 @@ function makePdf(){
  const st=collect(),k=stats(st);
  try{return{st,k,blob:buildPdf(st,k).output("blob"),name:fileName(st)}}catch(e){msg("No se pudo generar el PDF.");return null}
 }
-function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+let busy=false; // a second tap while the share menu is opening makes it fail ("share already in progress")
 $("share").addEventListener("click",async()=>{
+ if(busy)return;
  const r=makePdf();if(!r)return;
+ busy=true;try{await shareIt(r)}finally{busy=false}
+});
+async function shareIt(r){
  const file=new File([r.blob],r.name,{type:"application/pdf"});
  const D=digest(r.st);
  const text=[`Checklist de procedimiento INTERSEA – ${r.st.f.sector||"CAI"}`,`Fecha y hora: ${r.st.ts||"-"}`,`Resultado: ${resLine(r.k)}`,`Cumplimiento: ${r.k.pct==null?"–":r.k.pct+"%"} · Hallazgos: ${D.hall.length}`,...(photos.length?[`Registro fotográfico: ${photos.length} foto${photos.length>1?"s":""}`]:[]),"Detalle completo en el PDF adjunto."].join("\n");
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{let c=false;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(()=>{});c=true}}catch(e){}await navigator.share({files:[file],title:r.name});msg(c?"Listo. El resumen quedó copiado: pégalo en el mensaje para enviarlo junto al PDF.":"")}
-  catch(e){if(e&&e.name==="AbortError")return;download(r.blob,r.name);msg("No se pudo abrir el menú Compartir; se descargó el PDF para que lo adjuntes.")}
+  catch(e){if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){msg("El teléfono no dejó abrir el menú para compartir. Toca el botón otra vez.");return}download(r.blob,r.name);msg("No se pudo abrir el menú Compartir; se descargó el PDF para que lo adjuntes.")}
  }else{download(r.blob,r.name);msg("Este dispositivo no permite compartir archivos desde el navegador; se descargó el PDF para que lo adjuntes.")}
-});
+}
 $("pdf").addEventListener("click",()=>{const r=makePdf();if(r){download(r.blob,r.name);msg("PDF descargado: "+r.name)}});
 $("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
 $("dNo").addEventListener("click",()=>$("dlg").close());

@@ -430,7 +430,7 @@ function makePdf(){
  if(!window.jspdf||!window.jspdf.jsPDF){msg("El generador de PDF aún está cargando; intenta de nuevo en unos segundos.");return null}
  try{return{blob:buildPdf().output("blob"),name:fileName()}}catch(e){msg("No se pudo generar el PDF.");return null}
 }
-function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const subject=()=>`Reporte de mejora – ${st.titulo} – ${dmy(st.fecha)}`;
 function bodyText(){
  const cs=crit().filter(f=>f.t.trim());
@@ -444,14 +444,20 @@ function bodyText(){
 }
 // WhatsApp drops the file when text goes with it, so the PDF is shared alone and the summary is copied to paste in the chat.
 function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return true}}catch(e){}return false}
+let busy=false; // a second tap while the share menu is opening makes it fail ("share already in progress")
 async function sendVia(app){
+ if(busy)return;
  const r=makePdf();if(!r)return;
+ busy=true;try{await shareOrSend(app,r)}finally{busy=false}
+}
+async function shareOrSend(app,r){
  const file=new File([r.blob],r.name,{type:"application/pdf"}),wa=app!=="mail";
  const data=app==="mail"?{files:[file],title:subject(),text:bodyText()}:{files:[file]};
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   const copied=wa&&copyText(bodyText());
   try{await navigator.share(data);msg(copied?"Listo. El resumen quedó copiado: pégalo en el chat de WhatsApp junto al PDF.":"Listo. Si no lo enviaste, vuelve a tocar el botón.");return}
-  catch(e){if(e&&e.name==="AbortError"){msg("");return}}
+  catch(e){if(e&&e.name==="AbortError"){msg("");return}
+   if(e&&e.name==="NotAllowedError"){msg("El teléfono no dejó abrir el menú para compartir. Toca el botón otra vez.");return}}
  }
  download(r.blob,r.name);
  if(app==="mail"){msg(`Se descargó ${r.name}. Adjúntalo en el correo que se abrió.`);location.href=`mailto:?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(bodyText()+`\n\n(Adjuntar el archivo ${r.name})`)}`}

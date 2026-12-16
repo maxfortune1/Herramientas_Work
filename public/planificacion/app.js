@@ -461,7 +461,7 @@ function xlsx(){
 }
 function downloadXlsx(msgEl){
  try{const b=xlsx();const name=`Planificacion_${(st.nombre||"embarque").replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g,"_").replace(/_+/g,"_").slice(0,60)}.xlsx`;
-  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   $(msgEl).textContent=`Se descargó ${name}.`}
  catch(e){$(msgEl).textContent="No se pudo generar el Excel."}
 }

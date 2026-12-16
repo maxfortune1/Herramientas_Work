@@ -323,7 +323,7 @@ function xlsx(){
 }
 function download(){
  try{const b=xlsx();const name=`EDP_${(st.edp||"").replace(/\W+/g,"")||"sin_numero"}_${(st.nom||"").replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g,"_").replace(/_+/g,"_").slice(0,50)}.xlsx`.replace(/_\.xlsx$/,".xlsx");
-  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   $("mR").textContent=`Se descargó ${name}.`}
  catch(e){$("mR").textContent="No se pudo generar el Excel."}
 }
