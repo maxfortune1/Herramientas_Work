@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calendario semanal</title>
-<meta name="description" content="Calendario semanal de operaciones, visitas operativas y cierre de mes: se actualiza semana a semana y se envía en PDF.">
+<title>Calendario mensual</title>
+<meta name="description" content="Calendario mensual de operaciones, visitas operativas y cierre de mes: todo el mes a la vista, semana por semana, y se envía en PDF.">
 <script src="/vendor/jspdf.umd.min.js" defer></script>
 <script src="/vendor/jspdf.plugin.autotable.min.js" defer></script>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -62,23 +62,57 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .msg{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
 .err{margin:6px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
 
-/* Week bar: previous / week / next */
-.wk{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center}
-.wk .ib{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--blueT)}
-.wk .mid{text-align:center}
-.wk .num{display:flex;align-items:baseline;justify-content:center;gap:8px;font-family:Outfit,Arial,sans-serif}
-.wk .num small{font-size:14px;font-weight:600;color:var(--mut)}
-.wk .num b{font-size:40px;line-height:1;color:var(--blueT)}
-.wk .num.now b{color:var(--eIni)}
-.wk .rng{font-size:15px;font-weight:600;color:var(--ink)}
-.wk .tag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--okBg);color:var(--eIni)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.acts .btn{flex:1 1 160px;min-height:44px;font-size:15px}
+/* Month bar: previous / month / next */
+.mb{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center}
+.mb .ib{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--blueT)}
+.mb .mid{text-align:center}
+.mb h2{font-size:30px;margin:0;color:var(--blueT)}
+.mb h2.now{color:var(--eIni)}
+.mb .rng{font-size:14px;font-weight:600;color:var(--mut)}
+.mb .tag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--okBg);color:var(--eIni)}
+#today{margin-top:12px;min-height:44px;font-size:15px;width:100%}
+
+/* The month: one row per week, like the printed calendar */
+.weeks{display:grid;gap:12px}
+.wrow{border:1px solid var(--line);border-radius:18px;padding:10px;background:light-dark(#F6F8FA,#141C22)}
+.wrow.cur{background:var(--blueBg);border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.wl{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;margin:2px 4px 10px}
+.wn{display:flex;align-items:baseline;gap:8px;font-family:Outfit,Arial,sans-serif}
+.wn small{font-size:13px;font-weight:600;color:var(--mut)}
+.wn b{font-size:28px;line-height:1;color:var(--ink)}
+.wrow.cur .wn b,.wrow.cur .wn small,.wrow.cur .wn span{color:var(--eIni)}
+.wn span{font-family:Inter,Arial,sans-serif;font-size:13px;font-weight:600;color:var(--mut)}
+.wa{display:flex;gap:6px}
+.wa button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.wa button:hover{border-color:var(--blue);color:var(--blueT)}
+@media(min-width:1280px){
+ .wrow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px}
+ .wl{flex-direction:column;justify-content:center;margin:0}
+ .wn{flex-direction:column;align-items:center;gap:2px;text-align:center}
+ .wn b{font-size:40px}
+ .wa{flex-direction:column;width:100%}
+ .wa button{font-size:12px;padding:0 6px}
+ main.wrap{max-width:1800px}
+ .weeks .days{gap:6px}
+ .weeks .day{padding:6px;min-height:0;border-radius:12px}
+ .weeks .dh{padding:2px 4px;margin:0 0 2px}.weeks .dh b{font-size:14px}.weeks .dh .k{font-size:10px;padding:1px 6px}
+ .weeks .items{gap:0;margin-bottom:4px}
+ .weeks .it{font-size:12.5px;padding:3px 4px;gap:5px;line-height:1.25}
+ .weeks .it .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .weeks .it .cs{font-size:11.5px}
+ .weeks .it .dot{width:6px;height:6px;margin-top:4px}
+ .weeks .add{min-height:28px;font-size:12.5px}
+ .weeks .hr{font-size:11.5px;padding:3px 4px 0}
+ .weeks .ic{width:16px;height:16px;font-size:9.5px}
+ .weeks .empty{font-size:12px;padding:2px 4px 4px}
+}
+.day.out{opacity:.45}
+@media(max-width:1279px){.day.out{display:none}}
 
 /* Days: a calendar on wide screens, one under the other on the phone */
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 @media(min-width:1280px){.days{grid-template-columns:repeat(7,minmax(0,1fr))}}
-.day{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:10px;min-height:150px}
+.day{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:10px;min-height:120px}
 .day.today{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 30%,transparent)}
 .dh{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:4px 6px;margin:-2px 0 6px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left}
 .dh:hover{background:color-mix(in srgb,var(--blue) 10%,transparent)}
@@ -113,7 +147,10 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .legend .ic{width:18px;height:18px;font-size:10px}
 
 /* Visits table */
+.vweeks{display:grid;gap:14px}
 .tw{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tw .add{border:0;border-top:1px dashed var(--line);border-radius:0;min-height:46px}
+.tw.cur caption{background:light-dark(#00873F,#0F5A32)}
 table.vis{width:100%;border-collapse:collapse;font-size:15px}
 .vis thead th{background:#1497D4;color:#fff;font-weight:600;padding:10px 8px;text-align:center}
 .vis caption{caption-side:top;background:light-dark(#17607F,#0E3C50);color:#fff;font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:17px;padding:10px}
@@ -158,25 +195,20 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 <body>
 <header class="top"><div class="wrap">
 <a class="back" href="/">← Herramientas</a>
-<h1>Calendario semanal</h1>
-<p>Operaciones · Visitas operativas · Cierre de mes · Se actualiza semana a semana</p>
+<h1>Calendario mensual</h1>
+<p>Operaciones · Visitas operativas · Cierre de mes · Todo el mes a la vista</p>
 </div></header>
 
 <main class="wrap">
 
-<section class="card" aria-labelledby="wkT">
- <h2 id="wkT" class="vh" hidden>Semana</h2>
- <div class="wk">
-  <button class="ib" type="button" id="prev" aria-label="Semana anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-  <div class="mid"><div class="num" id="wkNum"><small>N° semana</small><b>–</b></div><div class="rng" id="wkRng"></div><span class="tag" id="wkTag" hidden>Semana actual</span></div>
-  <button class="ib" type="button" id="next" aria-label="Semana siguiente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<section class="card" aria-labelledby="mName">
+ <div class="mb">
+  <button class="ib" type="button" id="prev" aria-label="Mes anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="mid"><h2 id="mName">–</h2><div class="rng" id="mWeeks"></div><span class="tag" id="mTag" hidden>Mes actual</span></div>
+  <button class="ib" type="button" id="next" aria-label="Mes siguiente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
  </div>
- <div class="acts">
-  <button class="btn" type="button" id="today">Ir a esta semana</button>
-  <button class="btn" type="button" id="copyPrev">Traer la semana anterior</button>
-  <button class="btn" type="button" id="clearWk">Vaciar semana</button>
- </div>
- <p class="msg" id="wkMsg" role="status"></p>
+ <button class="btn" type="button" id="today">Ir a este mes</button>
+ <p class="msg" id="mMsg" role="status"></p>
 </section>
 
 <section class="card" aria-labelledby="secT">
@@ -190,21 +222,18 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 
 <section class="card" id="pOps" aria-labelledby="opsT">
  <h2 id="opsT">Calendario de operaciones</h2>
- <p class="lead">Qué servicio tiene cada cliente, día por día. Toca una operación para cambiarla y el nombre del día para marcarlo (festivo, medio día o destacado).</p>
+ <p class="lead">El mes completo, semana por semana. Toca una operación para cambiarla y el nombre del día para marcarlo (festivo, medio día o destacado). «Traer semana» copia las operaciones y visitas de la semana anterior.</p>
  <div class="legend" aria-label="Criterios">
   <span class="e-ini"><i class="dot"></i>Inicio</span><span class="e-reu"><i class="dot"></i>Fecha reunión planificación</span><span class="e-sb"><i class="dot"></i>Stand by</span><span class="e-ter"><i class="dot"></i>Término</span>
   <span>T = Transporte · SC = Servicio a la carga · A = Almacenaje · D = Despacho · (*) = Proyección</span>
  </div>
- <div class="days" id="opsDays"></div>
+ <div class="weeks" id="opsWeeks"></div>
 </section>
 
 <section class="card" id="pVis" hidden aria-labelledby="visT">
  <h2 id="visT">Visitas operativas</h2>
- <p class="lead">Quién visita cada operación esta semana. Toca una fila para cambiarla.</p>
- <div class="tw"><table class="vis"><caption id="visCap"></caption>
-  <thead><tr><th scope="col">Día</th><th scope="col">Jornada</th><th scope="col">Operaciones</th><th scope="col">Gestor</th><th scope="col">Visita supervisor</th></tr></thead>
-  <tbody id="visBody"></tbody></table></div>
- <button class="add" type="button" id="visAdd" style="margin-top:12px;min-height:48px">+ Agregar visita</button>
+ <p class="lead">Las visitas del mes, una tabla por semana. Toca una fila para cambiarla.</p>
+ <div class="vweeks" id="visWeeks"></div>
 </section>
 
 <section class="card" id="pCie" hidden aria-labelledby="cieT">
@@ -214,12 +243,12 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
   <span class="e-sb"><i class="dot"></i>Pre cierre</span><span><i class="dot"></i>Cierre</span>
   <span><i class="ic pl">✎</i>Pendiente en planilla ingreso/costo</span><span><i class="ic">U</i>Pendiente SLIM</span><span><i class="ic ok">✓</i>Check</span>
  </div>
- <div class="days" id="cieDays"></div>
+ <div class="weeks" id="cieWeeks"></div>
 </section>
 
 <section class="card" aria-labelledby="sendT">
  <h2 id="sendT">Enviar</h2>
- <p class="lead">Un PDF apaisado con lo que marques. Los calendarios traen también la semana anterior y la siguiente cuando tienen datos.</p>
+ <p class="lead">Un PDF apaisado del mes con lo que marques: cada calendario con todas las semanas del mes y las visitas semana por semana.</p>
  <label class="f">Sucursal (va en el título)<input type="text" id="titulo" placeholder="Antofagasta" autocomplete="off"></label>
  <div class="f" style="margin-bottom:8px">Incluir en el PDF</div>
  <label class="chk"><input type="checkbox" id="incOps" checked>Calendario de operaciones</label>
@@ -248,7 +277,7 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
   <label><input type="radio" name="oE" value="sb"><span>Stand by</span></label>
   <label><input type="radio" name="oE" value="ter"><span>Término</span></label>
  </div></div>
- <label class="chk" id="oRepL"><input type="checkbox" id="oRep">Repetir en los días siguientes, hasta el domingo</label>
+ <label class="chk" id="oRepL"><input type="checkbox" id="oRep">Repetir en los días siguientes, hasta fin de mes</label>
  <p class="err" id="oErr" role="alert"></p>
  <div class="row"><button class="btn del" type="button" id="oDel">Quitar</button><button class="btn pri" type="button" id="oOk">Guardar</button></div>
  <button class="btn" type="button" id="oNo" style="width:100%;margin-top:10px;border:0">Cancelar</button>
@@ -256,8 +285,9 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 
 <dialog id="dVis" aria-labelledby="dVisT">
  <h3 id="dVisT">Visita operativa</h3><p class="sub" id="dVisP"></p>
- <div class="g2"><label class="f">Día<select id="vD"></select></label>
- <label class="f">Jornada<select id="vJ"><option>AM/PM</option><option>AM</option><option>PM</option></select></label></div>
+ <label class="f">Fecha<select id="vF"></select></label>
+ <div class="g2">
+ <label class="f">Jornada<select id="vJ"><option>AM/PM</option><option>AM</option><option>PM</option></select></label><span></span></div>
  <label class="f">Operaciones<input type="text" id="vO" list="dlOp" placeholder="Ej.: Cai 3 / BHP" autocomplete="off"></label>
  <label class="f">Gestor<input type="text" id="vG" list="dlGes" placeholder="Nombre" autocomplete="off"></label>
  <label class="f">Visita supervisor <span class="hint">(opcional)</span><input type="text" id="vS" list="dlGes" placeholder="Nombre" autocomplete="off"></label>
