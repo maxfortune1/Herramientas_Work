@@ -467,6 +467,8 @@ $("wa").addEventListener("click",()=>sendVia("wa"));
 $("mail").addEventListener("click",()=>sendVia("mail"));
 $("pdf").addEventListener("click",()=>{const r=makePdf();if(r){download(r.blob,r.name);msg("PDF descargado: "+r.name)}});
 $("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
+// the header button offers the same clean start from any step
+document.getElementById("clrTop").addEventListener("click",()=>document.getElementById("reset").click());
 $("dNo").addEventListener("click",()=>$("dlg").close());
 $("dYes").addEventListener("click",()=>{const e=st.empresa,s=st.sucursal;try{localStorage.removeItem(KEY)}catch(_){}st=BLANK();st.empresa=e;st.sucursal=s;fill();$("dlg").close();go(0,-1)});
 

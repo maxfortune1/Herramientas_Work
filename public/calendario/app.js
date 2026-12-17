@@ -137,6 +137,10 @@ let cf=null;
 function confirmBox(title,text,yes,fn){$("cfT").textContent=title;$("cfP").textContent=text;$("cfYes").textContent=yes;cf=fn;open($("dCf"))}
 $("cfNo").addEventListener("click",()=>close($("dCf")));
 $("cfYes").addEventListener("click",()=>{close($("dCf"));if(cf)cf();cf=null});
+// header: empty every week shown for this month in one go
+$("clrTop").addEventListener("click",()=>{const ws=monthWeeks(st.mon).filter(w=>st.weeks[w]);const mn=monthName(st.mon);
+ if(!ws.length){$("mMsg").textContent=`${mn} ya está vacío.`;return}
+ confirmBox(`¿Vaciar ${mn}?`,`Se borran las operaciones, visitas, reuniones de cierre y marcas de los días de las ${monthWeeks(st.mon).length} semanas de ${mn} (también los días de otros meses que caen en esas semanas). No se puede deshacer.`,"Vaciar mes",()=>{ws.forEach(w=>delete st.weeks[w]);save();render();$("mMsg").textContent=`${mn} vaciado.`})});
 const split=s=>{const p=s.split(".");return [p[0],...p.slice(1).map(Number)]};
 
 // operations

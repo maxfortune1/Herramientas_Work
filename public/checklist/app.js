@@ -350,6 +350,8 @@ async function shareIt(r){
 }
 $("pdf").addEventListener("click",()=>{const r=makePdf();if(r){download(r.blob,r.name);msg("PDF descargado: "+r.name)}});
 $("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
+// the header button offers the same clean start from any step
+document.getElementById("clrTop").addEventListener("click",()=>document.getElementById("reset").click());
 $("dNo").addEventListener("click",()=>$("dlg").close());
 $("dYes").addEventListener("click",()=>{
  if(P){try{const all=readStore();delete all[P.code];localStorage.setItem(STORE,JSON.stringify(all));localStorage.removeItem(PHK(P.code))}catch(e){}}

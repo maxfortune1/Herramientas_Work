@@ -154,3 +154,22 @@ progress::-webkit-progress-value{transition:width .3s var(--ease)}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}
  *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
 }
+
+/* "Borrar formulario": always at hand in the header, quiet until it is pointed at. */
+.top .clrf{float:right;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 10px;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--dMut);font:600 13px/1.4 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgb(11 47 78/.05);transition:color .2s,border-color .2s,background .2s,transform .12s}
+.top .clrf:hover{color:#C0392B;border-color:#E3A59D;background:light-dark(#FFF5F4,#3A1714)}
+.top .clrf:active{transform:scale(.95)}
+.top .clrf:focus-visible{outline:3px solid color-mix(in srgb,#C0392B 35%,transparent);outline-offset:2px}
+.top .clrf svg{flex:none}
+
+/* Light / dark switch (assets/theme.js): a pill in the tool header, a square button on the home page. */
+.thm{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--dMut,inherit);font:600 13px/1.4 Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgb(11 47 78/.05);transition:color .2s,border-color .2s,background .2s,transform .12s}
+.thm:hover{color:var(--dBlueT,#006BA8);border-color:currentColor}
+.thm:active{transform:scale(.95)}
+.thm svg{flex:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.thm:hover svg{transform:rotate(-20deg)}
+.top .thm{float:right;margin:0 0 8px 8px}
+@media(max-width:520px){.top .thm{padding:5px 9px}.top .thm .thl{display:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+/* phone: back link, theme and clear buttons share one line */
+@media(max-width:520px){.top .clrf{padding:5px 9px;gap:4px;margin-left:5px;font-size:12.5px}.top .thm{padding:5px 8px;margin-left:6px}}

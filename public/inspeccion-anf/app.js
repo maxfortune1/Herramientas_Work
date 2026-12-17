@@ -293,6 +293,8 @@ $("wa").addEventListener("click",()=>sendVia("wa"));
 $("mail").addEventListener("click",()=>sendVia("mail"));
 $("pdf").addEventListener("click",()=>{const r=makePdf();if(r){download(r.blob,r.name);msg("PDF descargado: "+r.name)}});
 $("reset").addEventListener("click",()=>{try{$("dlg").showModal()}catch(e){}});
+// the header button offers the same clean start from any step
+document.getElementById("clrTop").addEventListener("click",()=>document.getElementById("reset").click());
 $("dNo").addEventListener("click",()=>$("dlg").close());
 $("dYes").addEventListener("click",()=>{
  const n=st.nombre;try{localStorage.removeItem(KEY)}catch(e){}

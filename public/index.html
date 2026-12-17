@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/assets/theme.js"></script>
 <title>Herramientas de terreno</title>
 <meta name="description" content="Elige la herramienta de trabajo que quieres usar.">
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,24 +23,119 @@ a{color:inherit}
 
 .app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
 /* Side menu */
-.side{display:none}
+/* Side menu: a floating light panel. Sections fold, a glow follows the pointer, and on wide screens it can shrink to an
+   icon rail. On the phone the same menu opens as a drawer (popover) from the header button. */
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
 .logo{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:var(--grad);color:#fff;box-shadow:0 8px 20px -10px #008AD8;flex:none}
 .brand b{font-family:Outfit,Arial,sans-serif;font-size:19px;line-height:1.05;display:block}
 .brand small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+
+.side{--sGlass:light-dark(#F3F8FD,#1B2833);
+ display:none;flex-direction:column;gap:10px;margin:0;border:0;padding:16px 12px 14px;color:var(--ink);overflow:hidden;
+ background:radial-gradient(120% 38% at 0% 0%,light-dark(rgb(46 180 242/.16),rgb(46 180 242/.14)),transparent 62%),radial-gradient(90% 26% at 100% 100%,light-dark(rgb(0 138 216/.08),rgb(0 138 216/.10)),transparent 70%),var(--card);
+ box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(11 47 78/.05),0 24px 50px -30px rgb(11 47 78/.35)}
+.side::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 255 255/.05)) inset}
+.side .sbar{display:flex;align-items:center;gap:8px;padding:2px 4px 12px;border-bottom:1px solid var(--line)}
+.side .brand{flex:1;color:var(--ink)}
+.sbtn{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;border:1px solid var(--line);background:var(--sGlass);color:var(--mut);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.sbtn:hover{background:var(--blueBg);border-color:color-mix(in srgb,var(--blue) 35%,transparent);color:var(--blueT)}
+.sbtn svg{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.sclose{display:none}
+
+/* search shortcut */
+.sfind{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px 0 12px;border-radius:12px;border:1px solid var(--line);background:var(--sGlass);color:var(--mut);font:500 14px Inter,Arial,sans-serif;cursor:pointer;text-align:left;transition:background .2s,border-color .2s,color .2s,box-shadow .2s}
+.sfind:hover{background:var(--card);border-color:color-mix(in srgb,var(--blue) 40%,transparent);color:var(--blueT);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 10%,transparent)}
+.sfind .lb{flex:1}
+.sfind kbd{font:600 11.5px Inter,Arial,sans-serif;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--mut);box-shadow:0 1px 0 var(--line)}
+
+/* nav */
+.snav{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:2px 6px 8px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 35%,transparent) transparent;
+ -webkit-mask:linear-gradient(180deg,transparent,#000 8px,#000 calc(100% - 16px),transparent);mask:linear-gradient(180deg,transparent,#000 8px,#000 calc(100% - 16px),transparent)}
+.snav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.snav a{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-height:42px;padding:5px 10px 5px 6px;border-radius:12px;text-decoration:none;font-size:14.5px;font-weight:500;color:var(--mut);transition:color .2s}
+.snav a:hover,.snav a:focus-visible{color:var(--ink)}
+.snav a:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.snav .lb{flex:1;line-height:1.25}
+.si{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;background:var(--gb,var(--blueBg));color:var(--gc,var(--blueT));transition:background .25s,color .25s,transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+.snav a:hover .si{transform:scale(1.08) rotate(-4deg);box-shadow:0 6px 14px -8px var(--gc,var(--blue))}
+.grp[data-g=terreno]{--gc:var(--blueT);--gb:var(--blueBg)}.grp[data-g=calculo]{--gc:var(--cyan);--gb:var(--cyanBg)}.grp[data-g=hseq]{--gc:light-dark(#0E7A45,#6FDCA0);--gb:light-dark(#E4F6EC,#103A26)}
+/* the current page: the brand gradient pill */
+.snav a.on{color:#fff;font-weight:600;background:var(--grad);box-shadow:0 12px 24px -14px #008AD8,0 1px 0 rgb(255 255 255/.25) inset}
+.snav a.on::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(#2EB4F2,#008AD8);box-shadow:0 0 10px rgb(46 180 242/.7)}
+.snav a.on .si{background:rgb(255 255 255/.2);color:#fff}
+/* the glow that slides to the link under the pointer */
+.hl{position:absolute;left:6px;right:6px;top:0;height:42px;border-radius:12px;pointer-events:none;opacity:0;
+ background:linear-gradient(90deg,var(--blueBg),color-mix(in srgb,var(--blueBg) 40%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--blue) 18%,transparent) inset,0 8px 20px -16px rgb(0 138 216/.7);
+ transition:transform .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.hl.on{opacity:1}
+
+/* sections */
+.grp{margin-top:8px;interpolate-size:allow-keywords}
+.grp summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 8px 6px 10px;border-radius:10px;cursor:pointer;user-select:none;color:var(--mut);font:600 12.5px/1.25 Inter,Arial,sans-serif;letter-spacing:.01em;transition:color .2s}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary:hover{color:var(--ink)}
+.grp summary .gd{width:7px;height:7px;border-radius:50%;background:var(--gc);box-shadow:0 0 8px color-mix(in srgb,var(--gc) 60%,transparent);flex:none}
+.grp summary .lb{flex:1}
+.grp summary .n{font:600 11px Inter,Arial,sans-serif;letter-spacing:0;padding:2px 7px;border-radius:999px;background:var(--gb);color:var(--gc)}
+.grp summary .chev{transition:transform .3s cubic-bezier(.2,.8,.2,1);opacity:.7}
+.grp:not([open]) summary .chev{transform:rotate(-90deg)}
+.grp::details-content{block-size:0;overflow:hidden;transition:block-size .35s cubic-bezier(.2,.8,.2,1),content-visibility .35s allow-discrete}
+.grp[open]::details-content{block-size:auto}
+
+/* footer: live shift */
+.sfoot{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.shift{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--sGlass);border:1px solid var(--line)}
+.shift .dot{position:relative;width:10px;height:10px;border-radius:50%;background:#22B573;flex:none;box-shadow:0 0 8px rgb(34 181 115/.6)}
+.shift .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #22B573;opacity:0;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.7}80%,100%{transform:scale(1.6);opacity:0}}
+.shift .lb{display:flex;flex-direction:column;line-height:1.2}
+.shift b{color:var(--ink);font:600 14px Outfit,Arial,sans-serif}
+.shift small{color:var(--mut);font-size:12px}
+.sfoot p{margin:0;padding:0 4px;font-size:11.5px;color:var(--mut);line-height:1.4}
+
+/* entrance: the links arrive one after another, once */
+@keyframes sIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.snav a{animation:sIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 22ms)}
+
+/* tooltip used by the icon rail */
+.stip{position:fixed;z-index:50;left:0;top:0;padding:6px 10px;border-radius:9px;background:var(--ink);color:var(--card);font:600 13px Inter,Arial,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 10px 24px -10px rgb(11 47 78/.5);opacity:0;transform:translateX(-4px);transition:opacity .15s,transform .15s}
+.stip.on{opacity:1;transform:none}
+
+/* phone header button */
+.mbtn{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .15s,background .2s}
+.mbtn:active{transform:scale(.94)}
+
 @media(min-width:1000px){
- .app{grid-template-columns:272px minmax(0,1fr)}
- .side{display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;background:var(--card);border-right:1px solid var(--line);scrollbar-width:thin}
- .side .brand{padding:0 8px 18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
- .side .sec{margin:16px 10px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
- .side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
- .side a:not(.brand){display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:12px;text-decoration:none;font-size:14.5px;font-weight:500;color:var(--mut);transition:background .15s,color .15s}
- .side a:not(.brand):hover{background:var(--blueBg);color:var(--blueT)}
- .side a.on{background:var(--grad);color:#fff!important;font-weight:600;box-shadow:0 10px 22px -14px #008AD8}
- .si{display:flex;width:20px;justify-content:center}
- .side .foot{margin-top:auto;padding:14px 10px 0;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+ .app{grid-template-columns:284px minmax(0,1fr);transition:grid-template-columns .35s cubic-bezier(.2,.8,.2,1)}
+ .side{display:flex;position:sticky;inset:auto;top:12px;width:auto;height:calc(100vh - 24px);margin:12px 0 12px 12px;border-radius:24px}
  .mtop{display:none!important}
+ /* icon rail */
+ .app.mini{grid-template-columns:88px minmax(0,1fr)}
+ .mini .side{padding-inline:10px}
+ .mini .side .sbar{flex-direction:column;padding-inline:0}
+ .mini .side .brand .bt,.mini .sfind .lb,.mini .sfind kbd,.mini .snav .lb,.mini .grp summary .lb,.mini .grp summary .n,.mini .grp summary .chev,.mini .sfoot p,.mini .shift .lb{display:none}
+ .mini .side .brand{flex:none}
+ .mini #sCollapse svg{transform:rotate(180deg)}
+ .mini .sfind{justify-content:center;padding:0}
+ .mini .snav a{justify-content:center;padding:5px}
+ .mini .snav a.on::before{left:-4px}
+ .mini .grp summary{justify-content:center;padding:10px 0 6px}
+ .mini .grp summary .gd{width:18px;height:3px;border-radius:3px}
+ .mini .shift{justify-content:center;padding:12px 0}
 }
+@media(max-width:999.98px){
+ /* drawer */
+ .side:popover-open{display:flex;position:fixed;inset:0 auto 0 0;width:min(320px,86vw);height:100dvh;max-height:none;border-radius:0 24px 24px 0;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),overlay .35s allow-discrete,display .35s allow-discrete}
+ @starting-style{.side:popover-open{transform:translateX(-100%)}}
+ .side:not(:popover-open){transform:translateX(-100%)}
+ .side::backdrop{background:rgb(11 47 78/.28);backdrop-filter:blur(4px);transition:opacity .35s,overlay .35s allow-discrete,display .35s allow-discrete}
+ @starting-style{.side:popover-open::backdrop{opacity:0}}
+ .sclose{display:grid}
+ #sCollapse{display:none}
+}
+@media(hover:none){.sfind kbd{display:none}}
+@media (prefers-reduced-motion:reduce){.hl,.snav a,.si,.grp::details-content{transition:none!important;animation:none!important}}
 /* Phone header */
 .mtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 
@@ -53,11 +149,14 @@ a{color:inherit}
 .search input{width:100%;min-height:44px;padding:8px 14px 8px 42px;border-radius:12px;border:1px solid transparent;background:var(--bg);font:inherit;font-size:15px;color:inherit}
 .search input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 16%,transparent)}
 .chip{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 14px;border-radius:12px;background:var(--blueBg);color:var(--blueT);font-weight:600;font-size:14px;line-height:1.2;white-space:nowrap}
+.tools-bar .thm{min-height:44px;border-radius:12px;padding:0 14px;box-shadow:none;background:var(--bg);border-color:transparent;color:var(--ink)}
+.tools-bar .thm:hover{border-color:var(--blue);color:var(--blueT)}
+@media(max-width:520px){.tools-bar .thm .thl{display:none}}
 .chip small{font-size:11.5px;font-weight:500;color:var(--mut)}
 
 /* Status tiles */
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
-@media(min-width:1000px){.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+@media(min-width:1240px){.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
 .stat{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .stat .si2{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;flex:none;background:var(--blueBg);color:var(--blueT)}
 .stat .si2.g{background:var(--grad);color:#fff}
@@ -69,8 +168,9 @@ a{color:inherit}
 
 /* Tool panels */
 .panels{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-/* wide screens: two equal halves, each with 2 columns, so both panels end at the same height */
-@media(min-width:1750px){.panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}}
+/* wide screens: Reportes (7) fills the left half; Cálculo (6) and HSEQ (2) stack on the right, so both sides end together */
+@media(min-width:1750px){.panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"terreno calculo" "terreno hseq";align-items:stretch}
+ .panel[data-g=terreno]{grid-area:terreno}.panel[data-g=calculo]{grid-area:calculo}.panel[data-g=hseq]{grid-area:hseq}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow);animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
 .panel+.panel{animation-delay:.08s}
 .ph{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
@@ -80,6 +180,8 @@ a{color:inherit}
 .tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1400px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* HSEQ has only two tools: two wide tiles instead of two plus an empty slot */
+@media(min-width:1400px) and (max-width:1749.98px){.panel[data-g=hseq] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1750px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{display:flex;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--card));text-decoration:none;transition:transform .18s,border-color .2s,box-shadow .2s,background .2s}
 .ti{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:15px;flex:none;background:var(--blueBg);color:var(--blueT);transition:background .2s,color .2s,transform .25s}
@@ -106,44 +208,57 @@ a{color:inherit}
 </head>
 <body>
 <div class="app">
-<aside class="side" aria-label="Menú">
- <a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span><b>Herramientas</b><small>de terreno</small></span></a>
- <ul><li><a class="on" href="/" aria-current="page"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>Inicio</a></li></ul>
-  <p class="sec">Reportes en terreno</p>
+<aside class="side" id="side" aria-label="Menú" popover>
+ <div class="sbar">
+  <a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span class="bt"><b>Herramientas</b><small>de terreno</small></span></a>
+  <button class="sbtn" type="button" id="sCollapse" aria-label="Contraer el menú" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+  <button class="sbtn sclose" type="button" popovertarget="side" popovertargetaction="hide" aria-label="Cerrar el menú"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </div>
+ <button class="sfind" type="button" id="sFind" data-tip="Buscar herramienta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lb">Buscar herramienta</span><kbd>/</kbd></button>
+ <nav class="snav" id="snav" aria-label="Herramientas">
+  <span class="hl" id="hl" aria-hidden="true"></span>
+  <ul><li><a class="on" href="/" aria-current="page" data-tip="Inicio"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="lb">Inicio</span></a></li></ul>
+  <details class="grp" data-g="terreno" open><summary><span class="gd" aria-hidden="true"></span><span class="lb">Reportes en terreno</span><span class="n" aria-label="7 herramientas">7</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <ul>
-   <li><a href="/checklist"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1.5 1.5L13 9M9 16l1.5 1.5L13 15M15 11h0M15 17h0"/></svg></span>Checklist INTERSEA</a></li>
-   <li><a href="/control-gd"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></span>Control GD</a></li>
-   <li><a href="/reporte-express"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4.5"/></svg></span>Reporte Express</a></li>
-   <li><a href="/inspeccion-anf"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>Inspección ANF</a></li>
-   <li><a href="/camion"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Chequeo de camión</a></li>
-   <li><a href="/reporte-mejora"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13"/><path d="M16 12l5-4v8z"/><path d="M6 12l3-5M11 12l3-5M6 12l3 5M11 12l3 5"/></svg></span>Reporte de mejora</a></li>
-   <li><a href="/calendario"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></svg></span>Calendario mensual</a></li>
-  </ul>
-  <p class="sec">Cálculo y planificación</p>
+   <li><a href="/checklist" data-tip="Checklist INTERSEA"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1.5 1.5L13 9M9 16l1.5 1.5L13 15M15 11h0M15 17h0"/></svg></span><span class="lb">Checklist INTERSEA</span></a></li>
+   <li><a href="/control-gd" data-tip="Control GD"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></span><span class="lb">Control GD</span></a></li>
+   <li><a href="/reporte-express" data-tip="Reporte Express"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4.5"/></svg></span><span class="lb">Reporte Express</span></a></li>
+   <li><a href="/inspeccion-anf" data-tip="Inspección ANF"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="lb">Inspección ANF</span></a></li>
+   <li><a href="/camion" data-tip="Chequeo de camión"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="lb">Chequeo de camión</span></a></li>
+   <li><a href="/reporte-mejora" data-tip="Reporte de mejora"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13"/><path d="M16 12l5-4v8z"/><path d="M6 12l3-5M11 12l3-5M6 12l3 5M11 12l3 5"/></svg></span><span class="lb">Reporte de mejora</span></a></li>
+   <li><a href="/calendario" data-tip="Calendario mensual"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></svg></span><span class="lb">Calendario mensual</span></a></li>
+  </ul></details>
+  <details class="grp" data-g="calculo" open><summary><span class="gd" aria-hidden="true"></span><span class="lb">Cálculo y planificación</span><span class="n" aria-label="6 herramientas">6</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <ul>
-   <li><a href="/calculadora"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg></span>Calculadora de carga</a></li>
-   <li><a href="/planificacion"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h3M7 17h3M14 13h3"/></svg></span>Planificación de embarque</a></li>
-   <li><a href="/edp"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M13 11.5c-.5-.7-1.3-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.2 4.4 1.2 4.4 3.5 0 .9-.9 1.5-2.2 1.5-1 0-1.9-.4-2.4-1.1M10.8 9.5v1M10.8 17v1"/></svg></span>Estado de pago (EDP)</a></li>
-   <li><a href="/nomina"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.8 16c.5-1.7 1.7-2.6 3.2-2.6s2.7.9 3.2 2.6"/><path d="M15 9.5h3M15 13h3"/></svg></span>Estatus de nómina</a></li>
-   <li><a href="/inventario-3d"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></span>Modelo 3D de inventario</a></li>
-   <li><a href="/reporte-os"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.4"/></svg></span>Reporte de OS ULOG</a></li>
-  </ul>
-  <p class="sec">HSEQ</p>
+   <li><a href="/calculadora" data-tip="Calculadora de carga"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg></span><span class="lb">Calculadora de carga</span></a></li>
+   <li><a href="/planificacion" data-tip="Planificación de embarque"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h3M7 17h3M14 13h3"/></svg></span><span class="lb">Planificación de embarque</span></a></li>
+   <li><a href="/edp" data-tip="Estado de pago (EDP)"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M13 11.5c-.5-.7-1.3-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.2 4.4 1.2 4.4 3.5 0 .9-.9 1.5-2.2 1.5-1 0-1.9-.4-2.4-1.1M10.8 9.5v1M10.8 17v1"/></svg></span><span class="lb">Estado de pago (EDP)</span></a></li>
+   <li><a href="/nomina" data-tip="Estatus de nómina"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.8 16c.5-1.7 1.7-2.6 3.2-2.6s2.7.9 3.2 2.6"/><path d="M15 9.5h3M15 13h3"/></svg></span><span class="lb">Estatus de nómina</span></a></li>
+   <li><a href="/inventario-3d" data-tip="Modelo 3D de inventario"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></span><span class="lb">Modelo 3D de inventario</span></a></li>
+   <li><a href="/reporte-os" data-tip="Reporte de OS ULOG"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.4"/></svg></span><span class="lb">Reporte de OS ULOG</span></a></li>
+  </ul></details>
+  <details class="grp" data-g="hseq" open><summary><span class="gd" aria-hidden="true"></span><span class="lb">HSEQ</span><span class="n" aria-label="2 herramientas">2</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <ul>
-   <li><a href="/incidentes"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg></span>Informe de incidentes</a></li>
-   <li><a href="/e200"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 15.5l1.5 1.5 3-3"/></svg></span>Formulario E-200</a></li>
-  </ul>
- <p class="foot">Pensadas para usar desde el teléfono, en terreno.</p>
+   <li><a href="/incidentes" data-tip="Informe de incidentes"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg></span><span class="lb">Informe de incidentes</span></a></li>
+   <li><a href="/e200" data-tip="Formulario E-200"><span class="si" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 15.5l1.5 1.5 3-3"/></svg></span><span class="lb">Formulario E-200</span></a></li>
+  </ul></details>
+ </nav>
+ <div class="sfoot">
+  <div class="shift" data-tip="Turno actual"><span class="dot" aria-hidden="true"></span><span class="lb"><b id="mTurno">Turno</b><small id="mTurnoH"></small></span></div>
+  <p>Pensadas para usar desde el teléfono, en terreno.</p>
+ </div>
 </aside>
+<div class="stip" id="stip" aria-hidden="true"></div>
 
 <div>
-<header class="mtop"><a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span><b>Herramientas</b><small>de terreno</small></span></a></header>
+<header class="mtop"><a class="brand" href="/"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span><b>Herramientas</b><small>de terreno</small></span></a><button class="mbtn" type="button" id="mOpen" popovertarget="side" aria-label="Abrir el menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button></header>
 
 <main class="main">
  <div class="head">
   <div><p class="crumb">Páginas / Inicio</p><h1>Herramientas de terreno</h1></div>
   <div class="tools-bar">
    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="Buscar herramienta…" aria-label="Buscar herramienta" autocomplete="off"></label>
+   <button class="thm" type="button" aria-label="Cambiar el modo de color"></button>
   </div>
  </div>
 

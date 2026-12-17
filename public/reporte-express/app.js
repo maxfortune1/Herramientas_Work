@@ -184,11 +184,18 @@ $("impGo").addEventListener("click",()=>{
 });
 
 let newK="rec";
-document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",()=>{newK=b.dataset.new;$("newP").textContent=`Se borran todos los registros de ${newK==="rec"?"recepción":"despacho"} de este equipo. Antes puedes copiar el reporte actual.`;$("newDlg").showModal()}));
+document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",()=>{newK=b.dataset.new;$("newT").textContent="¿Empezar un lote nuevo?";$("newP").textContent=`Se borran todos los registros de ${newK==="rec"?"recepción":"despacho"} de este equipo. Antes puedes copiar el reporte actual.`;$("newDlg").showModal()}));
 $("newDlg").addEventListener("close",()=>{
  if($("newDlg").returnValue!=="ok")return;
+ if(newK==="all"){
+  // the whole report: both lists, lote, activities and incidents; client and equipment names stay
+  st.rec=[];st.desp=[];st.lote="";st.extra="";st.inc="";st.noInc=true;st.autoOn=true;save();
+  $("lote").value="";$("extra").value="";$("inc").value="";$("noInc").checked=true;
+  for(const k of["rec","desp"]){resetForm(k);renderList(k)}render();return;
+ }
  st[newK]=[];st.autoOn=true;save();
  resetForm(newK);renderList(newK);render();
 });
+$("clrTop").addEventListener("click",()=>{newK="all";$("newT").textContent="¿Borrar el formulario?";$("newP").textContent="Se borran los registros de recepción y despacho, el lote, las actividades y los incidentes de este equipo. Antes puedes copiar el reporte actual.";$("newDlg").showModal()});
 
 eqLabels();resetForm("rec");resetForm("desp");renderList("rec");renderList("desp");render();
