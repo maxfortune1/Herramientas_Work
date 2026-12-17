@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario E-200</title>
+<meta name="description" content="HSEQ: Formulario E-200, declaración mensual de accidentabilidad de empresas contratistas y subcontratistas (dotación, horas hombre, subcontratistas, accidentes del mes y arrastres) con PDF para enviar a hseqanf@ulog.cl.">
+<script src="/vendor/jspdf.umd.min.js" defer></script>
+<script src="/vendor/jspdf.plugin.autotable.min.js" defer></script>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. One step at a time, big targets for gloves. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;--band:light-dark(#008AD8,#0B4F7A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+@keyframes bandMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-24px,14px) scale(1.12)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(var(--from,40px))}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes sweep{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r));opacity:.9}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,var(--band),color-mix(in srgb,var(--band) 65%,#2EC5F2),color-mix(in srgb,var(--band) 70%,#002B4A),var(--band));background-size:300% 300%;animation:bandMove 16s ease infinite}
+.top::before{content:"";position:absolute;width:260px;height:260px;right:-60px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%);animation:floaty 9s ease-in-out infinite;pointer-events:none}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px);text-wrap:balance}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.steps{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.steps ol{list-style:none;margin:0 auto;max-width:680px;padding:10px 16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;position:relative}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);text-align:center;position:relative}
+.steps li::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:-1;transition:background .4s}
+.steps li:first-child::before{display:none}
+.steps li.done::before,.steps li.on::before{background:var(--blue)}
+.steps button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;color:var(--mut);cursor:default;transition:background .3s,border-color .3s,color .3s,transform .2s;padding:0}
+.steps li.done button{background:var(--ok);border-color:var(--ok);color:#fff;cursor:pointer}
+.steps li.on button{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 20%,transparent)}
+.steps li.on{color:var(--blueT)}
+.steps li.done{color:var(--ink)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.step{display:none}
+.step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.step h2{font-size:21px;margin-bottom:4px}
+.step .lead{margin:0 0 16px;color:var(--mut);font-size:15px}
+.kick{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:14px;font-weight:600;color:var(--mut)}
+.f:last-child{margin-bottom:0}
+input[type=text],input[type=tel],input[type=email]{width:100%;min-height:48px;font-size:17px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=tel]:focus,input[type=email]:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.seg{display:flex;gap:8px}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:17px;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .12s}
+.seg span:active{transform:scale(.95)}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.tsbox{display:flex;align-items:center;min-height:48px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:16px;font-weight:600;color:var(--ink)}.tsbox.empty{color:var(--mut);font-weight:500;font-size:14px}
+.err{margin:12px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.shake{animation:shake .4s ease}
+
+.shot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:230px;border:2px dashed color-mix(in srgb,var(--blue) 45%,var(--line));border-radius:16px;background:var(--blueBg);color:var(--blueT);text-align:center;padding:20px;cursor:pointer;transition:transform .15s,background .2s}
+.shot:active{transform:scale(.98)}
+.shot b{font-family:Outfit,Arial,sans-serif;font-size:20px}
+.shot small{color:var(--mut);font-size:14px}
+.shot svg{width:54px;height:54px}
+.pic{display:none;position:relative}
+.has .shot{display:none}.has .pic{display:block}
+.pic img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#0003;animation:pop .4s cubic-bezier(.2,.8,.2,1)}
+.pic .stamp{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pic .stamp::before{content:"✓";color:#5EF0B8}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;text-decoration:none;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.45)}}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
+.alt{margin-top:10px;width:100%;background:transparent;border:0;color:var(--blueT);font-weight:600;font-size:15px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;font-size:15px}
+.sum dt{color:var(--mut);font-weight:600}.sum dd{margin:0;font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.thumbs button{padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);cursor:pointer;text-align:left;transition:transform .15s}
+.thumbs button:active{transform:scale(.97)}
+.thumbs img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.thumbs span{display:block;padding:6px 8px;font-size:12px;font-weight:600}
+.acts{display:flex;flex-direction:column;gap:10px}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.msg{margin:0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+.done-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:light-dark(#00704C,#5EF0B8);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:17px;margin-bottom:14px}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nav.last .wrap{grid-template-columns:minmax(0,1fr)}
+.nav.last #next{display:none}
+#prev[disabled]{opacity:.4;pointer-events:none}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .row{margin-top:16px}
+.viewer{max-width:min(960px,calc(100% - 16px));padding:10px}
+.viewer img{display:block;max-width:100%;max-height:80vh;margin:0 auto;border-radius:10px}
+.btn.big{min-height:60px;font-size:18px}
+.btn.pdfb{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.wa{background:#25D366;border-color:#25D366;color:#0B3B1E}
+.btn.mail{background:light-dark(#0B4F7A,#5CB8EE);border-color:light-dark(#0B4F7A,#5CB8EE);color:light-dark(#fff,#0E1A22)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall var(--t) cubic-bezier(.25,.6,.4,1) forwards}
+@media(max-width:420px){.steps li{font-size:11px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Shared with the incidents report: fields, lists, segmented choices, summary. */
+@media(max-width:560px){.steps li{font-size:0;gap:0}.steps li.on{font-size:10.5px;gap:2px;white-space:nowrap}.steps button{width:30px;height:30px;font-size:13px}.steps li::before{top:14px}}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+@media(max-width:520px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+input[type=date],input[type=time],select{width:100%;min-height:48px;font-size:17px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font-family:inherit}
+input[type=date]:focus,input[type=time]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+textarea{width:100%;min-height:110px;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-family:inherit;color:inherit;resize:vertical;line-height:1.45}
+textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.opt{font-weight:500;color:var(--mut)}
+.req{color:var(--or)}
+.seg{flex-wrap:wrap}
+.seg label{flex:1 1 auto}
+.seg span{min-height:46px;font-size:15.5px}
+.sub{margin:22px 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+.sub:first-of-type{margin-top:4px}
+.sub small{font:600 12px Inter,Arial,sans-serif;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.hint{margin:0 0 10px;font-size:13.5px;color:var(--mut)}
+
+/* repeatable lists: one small card per row */
+.items{display:grid;gap:10px}
+.items:empty{display:none}
+.item{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 36px;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg) 55%,var(--card));animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.item .no{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;border-radius:50%;background:var(--blueBg);color:var(--blueT);font:700 13px Outfit,Arial,sans-serif}
+.item .flds{display:grid;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:8px;align-items:end}
+.item .flds .w{grid-column:1/-1}
+@media(max-width:520px){.item .flds{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item .flds .w2{grid-column:1/-1}}
+.item label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+.item input,.item select,.item textarea{min-height:42px;font-size:15.5px;padding:8px 10px;border-radius:10px}
+.item textarea{min-height:64px}
+.item .rm{width:34px;height:34px;margin-top:3px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+.item .rm:hover{background:#D93636;border-color:#D93636;color:#fff}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:10px;border:1.5px dashed color-mix(in srgb,var(--blue) 45%,var(--line));border-radius:12px;background:var(--blueBg);color:var(--blueT);font-weight:700;font-size:15px;cursor:pointer;transition:background .2s,transform .12s}
+.add:active{transform:scale(.98)}
+.add[disabled]{opacity:.45;cursor:not-allowed}
+.pq{display:grid;gap:8px;counter-reset:pq}
+.pq label{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;font-weight:700;color:var(--blueT)}
+.pq label span{padding-top:12px}
+.pq textarea{min-height:52px}
+@media(max-width:520px){.pq label{grid-template-columns:minmax(0,1fr)}.pq label span{padding-top:0}}
+
+/* photos */
+.ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ph:empty{display:none}
+.ph figure{margin:0;position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.ph figcaption{padding:6px 8px}
+.ph figcaption input{width:100%;min-height:38px;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ph .del{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+.ac{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:620px){.ac{grid-template-columns:minmax(0,1fr)}}
+.acbox{border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--card)}
+.acbox h4{margin:0;padding:9px 12px;font:700 14px Outfit,Arial,sans-serif;color:#fff;letter-spacing:.01em}
+.acbox.bad h4{background:#D7263D}.acbox.good h4{background:#1E9E4A}
+.acbox .in{padding:10px 12px;display:grid;gap:8px}
+.acbox img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.acbox .pb{display:flex;gap:8px}
+.acbox .pb .btn{flex:1;min-height:42px;font-size:14px}
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px;font-size:15px}
+.sum dt{color:var(--mut);font-weight:600}.sum dd{margin:0;font-weight:600}
+.chk{display:grid;gap:6px;margin:0 0 16px;padding:0;list-style:none;font-size:14px}
+.chk li{display:flex;gap:8px;align-items:center}
+.chk li::before{content:"";width:10px;height:10px;border-radius:50%;background:#00A86B;flex:none}
+.chk li.no::before{background:var(--line)}
+.chk li.no{color:var(--mut)}
+/* Formulario E-200: declaración mensual de accidentabilidad (ULOG HSEQ), one section per step. */
+.steps ol{grid-template-columns:repeat(8,minmax(0,1fr))}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}
+.tot div{padding:10px 12px;border-radius:12px;background:var(--blueBg);color:var(--blueT);font-size:13px;font-weight:600}
+.tot b{display:block;font:700 22px Outfit,Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.tot{gap:6px}.tot div{padding:8px 9px;font-size:11.5px}.tot b{font-size:18px}}
+.hh{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-bottom:10px}
+.hh>span{font-size:14px;font-weight:700;padding-bottom:12px}
+.hh label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+@media(max-width:520px){.hh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hh>span{grid-column:1/-1;padding:0}}
+.ask{margin:6px 0 14px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.ask p{margin:0 0 10px;font-weight:700;font-size:15.5px}
+.cond[hidden]{display:none}
+.ficha{position:relative;margin-top:14px;padding:14px 14px 6px;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;background:var(--card);animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.ficha .g2{align-items:end}
+.g2>.f:last-child{margin-bottom:16px}
+.ficha h3{margin:0 40px 10px 0;font-size:16px;color:var(--blueT)}
+.ficha .rm{position:absolute;top:10px;right:10px;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--mut);font-size:18px;line-height:1;cursor:pointer}
+.ficha .rm:hover{background:#D93636;border-color:#D93636;color:#fff}
+.seg.multi span{min-height:42px;font-size:14.5px}
+.seg.wrap3 label{flex:1 1 30%}
+.rutmsg{font-size:12.5px;font-weight:600;color:var(--or)}
+.rutmsg:empty{display:none}
+.decl{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;line-height:1.45;cursor:pointer}
+.decl input{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--blue)}
+.sig{position:relative;border:1.5px dashed var(--line);border-radius:14px;background:#fff;touch-action:none}
+.sig canvas{display:block;width:100%;height:170px;border-radius:14px;cursor:crosshair}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#9AA7B2;font-size:15px;pointer-events:none}
+.sig.has .ph{display:none}
+.sigbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mut)}
+.sigbar .btn{min-height:38px;font-size:14px}
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px}
+.ind div{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;color:var(--mut)}
+.ind b{display:block;font:700 20px Outfit,Arial,sans-serif;color:var(--ink)}
+.instr{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;color:var(--mut)}
+.instr b{color:var(--ink)}
+.instr ul{margin:6px 0 0;padding-left:18px}
+.instr li{margin:2px 0}
+.arow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+dialog .row.three{grid-template-columns:minmax(0,1fr)}
+@media(max-width:520px){.g2:not(.keep){grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Formulario E-200</h1>
+<p>HSEQ · Declaración mensual de accidentabilidad de empresas contratistas y subcontratistas</p>
+</div></header>
+
+<nav class="steps" aria-label="Pasos"><ol id="dots"></ol></nav>
+
+<main class="wrap">
+
+<section class="card step" aria-labelledby="t0">
+<span class="kick">Paso 1 de 8</span>
+<h2 id="t0">Identificación de la empresa</h2>
+<div class="instr"><b>Un formulario por cada operación</b> en que la empresa preste servicios. Se envía <b>todos los meses</b>, aunque no haya accidentes, durante los <b>primeros cinco días del mes</b> a <b>hseqanf@ulog.cl</b>.</div>
+<div class="g2 keep">
+<label class="f"><span>Mes informado <span class="req">*</span></span><select id="mes"></select></label>
+<label class="f"><span>Año <span class="req">*</span></span><input type="text" id="anio" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+</div>
+<label class="f"><span>Razón social <span class="req">*</span></span><input type="text" id="razon" autocomplete="organization"></label>
+<div class="g2">
+<label class="f"><span>RUT empresa <span class="req">*</span></span><input type="text" id="rut" data-rut autocomplete="off" placeholder="76.123.456-0"><span class="rutmsg" data-for="rut"></span></label>
+<label class="f">Nombre de fantasía<input type="text" id="fantasia" autocomplete="off"></label>
+</div>
+<div class="f"><span>Categoría de empresa <span class="req">*</span></span><div class="seg" data-radio="cat"></div></div>
+<label class="f">Dirección<input type="text" id="dir" autocomplete="street-address"></label>
+<label class="f">Región / Provincia / Comuna<input type="text" id="rpc" autocomplete="off" placeholder="Antofagasta / Antofagasta / Mejillones"></label>
+<div class="g2">
+<label class="f">Teléfono de contacto<input type="tel" id="tel" autocomplete="tel"></label>
+<label class="f">Correo electrónico de contacto<input type="email" id="mail" autocomplete="email"></label>
+</div>
+<div class="g2">
+<label class="f">Representante legal<input type="text" id="rep" autocomplete="off"></label>
+<label class="f">RUT representante legal<input type="text" id="repRut" data-rut autocomplete="off"><span class="rutmsg" data-for="repRut"></span></label>
+</div>
+<label class="f">Teléfono y correo representante legal<input type="text" id="repCont" autocomplete="off"></label>
+<div class="f"><span>Mutualidad <span class="req">*</span></span><div class="seg wrap3" data-radio="mut"></div></div>
+<p class="err" id="e0" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t1">
+<span class="kick">Paso 2 de 8</span>
+<h2 id="t1">Identificación de la operación o servicio</h2>
+<p class="lead">La operación o instalación a la que corresponde esta declaración.</p>
+<label class="f"><span>Nombre de la operación o servicio <span class="req">*</span></span><input type="text" id="opNom" autocomplete="off"></label>
+<label class="f">Región / Provincia / Comuna<input type="text" id="opRpc" autocomplete="off"></label>
+<div class="f"><span>Tipo de operación o servicio <span class="req">*</span></span><div class="seg wrap3" data-radio="opTipo"></div></div>
+<p class="err" id="e1" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t2">
+<span class="kick">Paso 3 de 8</span>
+<h2 id="t2">Dotación y horas hombre del mes</h2>
+<p class="lead">El personal que prestó servicios en esta instalación durante el mes declarado. Si no hubo mujeres u hombres, escribe 0.</p>
+<div class="hh"><span>Dotación (N° de personas)</span><label>Hombres<input type="text" id="dotH" inputmode="numeric" data-num></label><label>Mujeres<input type="text" id="dotM" inputmode="numeric" data-num></label></div>
+<div class="hh"><span>Horas hombre trabajadas (HH)</span><label>Hombres<input type="text" id="hhH" inputmode="decimal" data-num></label><label>Mujeres<input type="text" id="hhM" inputmode="decimal" data-num></label></div>
+<div class="tot" id="tot3"></div>
+<p class="err" id="e2" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t3">
+<span class="kick">Paso 4 de 8</span>
+<h2 id="t3">Empresas subcontratistas</h2>
+<div class="ask"><p>¿Su empresa cuenta con subcontratistas prestando servicios en esta instalación?</p><div class="seg" data-radio="sub"></div></div>
+<div class="cond" data-if="sub">
+<div class="hh"><span>Dotación subcontratistas (N°)</span><label>Hombres<input type="text" id="sDotH" inputmode="numeric" data-num></label><label>Mujeres<input type="text" id="sDotM" inputmode="numeric" data-num></label></div>
+<div class="hh"><span>Horas hombre subcontratistas (HH)</span><label>Hombres<input type="text" id="sHhH" inputmode="decimal" data-num></label><label>Mujeres<input type="text" id="sHhM" inputmode="decimal" data-num></label></div>
+<label class="f">Cantidad de empresas subcontratistas<input type="text" id="sEmp" inputmode="numeric" data-num></label>
+</div>
+<p class="err" id="e3" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t4">
+<span class="kick">Paso 5 de 8</span>
+<h2 id="t4">Accidentabilidad del mes</h2>
+<div class="ask"><p>¿Se registraron accidentes laborales durante el mes informado?</p><div class="seg" data-radio="acc"></div></div>
+<div class="cond" data-if="acc">
+<p class="lead">Una ficha por cada persona accidentada.</p>
+<div id="fichas"></div>
+<button class="add" type="button" id="addF">+ Agregar accidentado/a</button>
+</div>
+<p class="err" id="e4" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t5">
+<span class="kick">Paso 6 de 8</span>
+<h2 id="t5">Accidentes de meses anteriores (arrastres)</h2>
+<div class="ask"><p>¿Mantiene accidentes originados en meses anteriores que deban informarse en este período?</p><div class="seg" data-radio="arr"></div></div>
+<div class="cond" data-if="arr">
+<div class="items" data-list="arrs"></div>
+<button class="add" type="button" data-add="arrs">+ Agregar accidente anterior</button>
+</div>
+<p class="err" id="e5" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t6">
+<span class="kick">Paso 7 de 8</span>
+<h2 id="t6">Responsable de la declaración</h2>
+<p class="lead">El experto/a en prevención de riesgos que declara. Estos datos quedan guardados para el próximo mes.</p>
+<label class="f"><span>Nombre del experto/a en prevención de riesgos <span class="req">*</span></span><input type="text" id="resNom" autocomplete="name"></label>
+<div class="g2">
+<label class="f">RUN<input type="text" id="resRun" data-rut autocomplete="off"><span class="rutmsg" data-for="resRun"></span></label>
+<label class="f">Registro SNS<input type="text" id="resSns" autocomplete="off"></label>
+</div>
+<div class="g2">
+<label class="f">Cargo<input type="text" id="resCargo" autocomplete="organization-title"></label>
+<label class="f">Teléfono<input type="tel" id="resTel" autocomplete="tel"></label>
+</div>
+<div class="g2">
+<label class="f">Correo electrónico<input type="email" id="resMail" autocomplete="email"></label>
+<label class="f"><span>Fecha de declaración <span class="req">*</span></span><input type="date" id="resFecha"></label>
+</div>
+<h3 class="sub">Declaración de responsabilidad</h3>
+<label class="decl"><input type="checkbox" id="decl"><span>Declaro que la información proporcionada en este formulario es correcta y corresponde a los antecedentes de dotación, horas hombre y accidentabilidad de la empresa para el período y la instalación informados. <span class="req">*</span></span></label>
+<label class="f" style="margin-top:12px">Nombre y cargo del responsable<input type="text" id="firmaNom" autocomplete="off" placeholder="Se llena con el nombre y cargo de arriba"></label>
+<div class="f"><span>Firma <span class="opt">(opcional: firma con el dedo o el mouse)</span></span>
+<div class="sig" id="sigBox"><canvas id="sig" aria-label="Espacio para firmar"></canvas><div class="ph">Firma aquí</div></div>
+<div class="sigbar"><span>El timbre de la empresa se agrega en el documento impreso si se requiere.</span><button class="btn" type="button" id="sigClr">Borrar firma</button></div></div>
+<p class="err" id="e6" role="alert"></p>
+</section>
+
+<section class="card step sum" aria-labelledby="t7">
+<span class="kick">Paso 8 de 8</span>
+<h2 id="t7" style="margin-bottom:12px">Revisar y enviar</h2>
+<dl id="sumDl"></dl>
+<div class="ind" id="ind"></div>
+<div class="acts">
+<button class="btn big pdfb" id="pdf" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar PDF</button>
+<button class="btn big mail" id="mail2" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Enviar por correo a hseqanf@ulog.cl</button>
+<button class="btn big wa" id="wa" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>Enviar por WhatsApp</button>
+<p class="msg" id="msg" role="status"></p>
+<button class="btn" id="reset" type="button">Nuevo formulario</button>
+</div>
+<p class="note">Los indicadores son de referencia y no van en el formulario: tasa de accidentabilidad = accidentes ÷ dotación × 100; tasa de siniestralidad = días perdidos ÷ dotación × 100; tasa de frecuencia = accidentes × 1.000.000 ÷ horas hombre. Consideran solo el personal propio y los accidentes del mes.</p>
+</section>
+
+</main>
+
+<datalist id="dlGrav"><option value="Leve"><option value="Grave"><option value="Fatal"></datalist>
+<datalist id="dlCargo"><option value="Conductor"><option value="Operador grúa horquilla"><option value="Supervisor"><option value="Auxiliar de bodega"><option value="Mecánico"><option value="Administrativo"></datalist>
+
+<nav class="nav" id="nav" aria-label="Avanzar"><div class="wrap">
+<button class="btn" id="prev" type="button">← Atrás</button>
+<button class="btn pri" id="next" type="button">Siguiente →</button>
+</div></nav>
+
+<dialog id="dlg"><h3 style="font-size:20px">¿Empezar un formulario nuevo?</h3><p class="note">Con <b>Nuevo mes</b> se mantienen la empresa, la operación y el responsable, y se borran dotación, horas hombre, subcontratistas y accidentes. <b>Borrar todo</b> deja el formulario en blanco.</p><div class="row three"><button class="btn pri" id="dMes" type="button">Nuevo mes (mantener empresa)</button><button class="btn" id="dAll" type="button">Borrar todo</button><button class="btn" id="dNo" type="button">Cancelar</button></div></dialog>
+
+<script src="/e200/app.js"></script>
+</body>
+</html>
