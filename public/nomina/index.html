@@ -167,6 +167,17 @@ h3.sub{display:flex;align-items:center}
 .pill{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;font-weight:700;font-style:normal;white-space:nowrap;background:var(--bg);color:var(--ink)}
 .pill.ok{background:var(--sOk);color:var(--sOkT)}.pill.bad{background:var(--sBad);color:var(--sBadT)}
 .leg b{color:var(--ink)}
+/* "Copiar imagen" on each table, and the message after copying */
+.cimg{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:32px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--blueT);font:600 13px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,transform .15s}
+.cimg:hover{border-color:var(--blue);background:var(--blueBg)}
+.cimg:active{transform:scale(.96)}
+.cimg.big{min-height:46px;padding:0 14px;border-radius:14px;font-size:15px}
+.cimg.did{background:var(--sOk);color:var(--sOkT);border-color:transparent}
+.cimg[disabled]{opacity:.6;cursor:progress}
+h3.sub .cimg{margin-left:auto}
+.toast{position:fixed;left:50%;bottom:18px;z-index:70;max-width:min(520px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:#0B2F4E;color:#fff;font-size:14px;font-weight:600;box-shadow:0 18px 40px -16px rgb(0 0 0/.5);transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1),visibility 0s .3s}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1),visibility 0s}
+@media(max-width:560px){.cimg{padding:0 9px;font-size:12.5px}h3.sub{flex-wrap:wrap;row-gap:6px}}
 /* What the colours mean */
 .clr{margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .clr summary{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font:700 15px Outfit,Arial,sans-serif;list-style:none}
@@ -257,7 +268,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 
 <section class="card" aria-labelledby="s3">
  <div class="bar"><h2 id="s3">3. Nómina<button class="inf" type="button" data-i="nomina" aria-label="Qué es: la nómina">i</button></h2>
-  <div class="acts"><button class="btn" type="button" id="bPaste">Pegar nómina</button><button class="btn" type="button" id="bAdd">Agregar fila</button><button class="btn" type="button" id="bClr">Borrar nómina</button></div></div>
+  <div class="acts"><button class="btn" type="button" id="bPaste">Pegar nómina</button><button class="btn" type="button" id="bAdd">Agregar fila</button><button class="btn" type="button" id="bClr">Borrar nómina</button><button class="cimg big" type="button" data-tbl="tNom" data-title="Nómina de conductores" aria-label="Copiar la tabla de la nómina como imagen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copiar imagen</span></button></div></div>
  <p class="lead">Copia en Excel las columnas Conductor, RUT, Patente tracto, Patente acoplado y Proveedor GPS y pégalas en la primera celda (o con <b>Pegar nómina</b>). Las columnas de la derecha se calculan solas. <b style="background:var(--dup);color:var(--dupT);padding:0 5px;border-radius:4px">Naranjo</b> = RUT o patente repetida en otra fila (es solo un aviso). Los demás colores se explican en el Dashboard.</p>
  <div class="tw tall"><table class="t" id="tNom">
   <colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup>
@@ -285,7 +296,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 </section>
 
 <section class="card" aria-labelledby="s5">
- <h2 id="s5">Estatus<button class="inf" type="button" data-i="estatus" aria-label="Qué es: el estatus">i</button></h2>
+ <div class="bar"><h2 id="s5">Estatus<button class="inf" type="button" data-i="estatus" aria-label="Qué es: el estatus">i</button></h2><button class="cimg big" type="button" data-tbl="tSt" data-title="Estatus de nómina" aria-label="Copiar la tabla Estatus como imagen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copiar imagen</span></button></div>
  <p class="lead" id="stTitle">ESTATUS DE NÓMINA</p>
  <details class="clr"><summary>Qué significan los colores<span class="sw" aria-hidden="true"><i style="background:var(--sOk)"></i><i style="background:var(--sVen)"></i><i style="background:var(--sSol)"></i><i style="background:var(--sRev)"></i><i style="background:var(--sBad)"></i></span></summary><ul>
  <li><span class="ok">✔ Verde</span><span><b>Todo en orden.</b> Documento Aprobado (OK), conductor Habilitado, componente que Cumple, GPS conectado, o un % que llegó a la meta de 100 %.</span></li>

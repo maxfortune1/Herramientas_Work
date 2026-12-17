@@ -376,6 +376,76 @@ document.addEventListener("click",e=>{const b=e.target.closest(".inf");if(b){ope
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tipBtn){const b=tipBtn;closeTip();b.focus()}});
 addEventListener("scroll",closeTip,{passive:true});
 
+/* ---------- copy a table as an image ---------- */
+// Each table is drawn on a canvas from its own layout and computed colours (so it looks like the page, with the
+// ✔ ✖ ⚠ symbols), whole even if part of it is scrolled out of view, and put on the clipboard as a PNG to paste
+// elsewhere. Where the browser can't copy images it is shared or downloaded instead.
+const CIMG_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+const cimg=(id,title)=>`<button class="cimg" type="button" data-tbl="${id}" data-title="${esc(title)}" aria-label="Copiar la tabla ${esc(title)} como imagen">${CIMG_SVG}<span>Copiar imagen</span></button>`;
+const cssContent=c=>{if(!c||c==="none"||c==="normal")return "";const m=c.match(/^"(.*)"$/s);return m?m[1].replace(/\\(.)/g,"$1"):""};
+const solid=c=>c&&c!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c);
+function tableImage(table,title){
+ const tr0=table.getBoundingClientRect(),cardBg=getComputedStyle(table.closest(".card")||document.body).backgroundColor;
+ // the nómina grid has many empty rows to type in: only rows with data go in the image
+ const keep=tr=>!(table.id==="tNom"&&tr.parentNode.tagName==="TBODY"&&[...tr.querySelectorAll("input")].every(i=>!i.value.trim()));
+ const rows=[...table.rows].filter(keep);
+ const W=Math.ceil(tr0.width),TH=title?40:0,H=Math.ceil(rows.reduce((h,r)=>h+r.getBoundingClientRect().height,0))+TH+8;
+ const S=Math.max(.5,Math.min(2,30000/H,30000/W));
+ const cv=document.createElement("canvas");cv.width=Math.ceil(W*S);cv.height=Math.ceil(H*S);
+ const x=cv.getContext("2d");x.scale(S,S);x.fillStyle=solid(cardBg)?cardBg:"#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+ if(title){const ts=getComputedStyle(document.body);x.fillStyle=ts.color;x.font=`700 17px Outfit, Arial, sans-serif`;x.fillText(title,4,17);
+  x.font=`500 11.5px Inter, Arial, sans-serif`;x.fillStyle=getComputedStyle(document.querySelector(".hint")||document.body).color;
+  const d=new Date(),op=st.op.trim();x.fillText(`${op?"Operación "+op.toUpperCase()+" · ":""}${st.tr?"Transportista "+st.tr+" · ":""}${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`,4,33)}
+ let y=TH;
+ for(const tr of rows){
+  const rr=tr.getBoundingClientRect(),rowBg=getComputedStyle(tr).backgroundColor;
+  for(const c of tr.cells){
+   const r=c.getBoundingClientRect(),cs=getComputedStyle(c),cx=r.left-tr0.left,cw=r.width,ch=rr.height;
+   const inp=c.querySelector("input"),is=inp&&getComputedStyle(inp);
+   const bg=inp&&solid(is.backgroundColor)?is.backgroundColor:solid(cs.backgroundColor)?cs.backgroundColor:solid(rowBg)?rowBg:null;
+   if(bg){x.fillStyle=bg;x.fillRect(cx,y,cw,ch)}
+   x.fillStyle=cs.borderTopColor;x.fillRect(cx,y,cw,.75);
+   if(parseFloat(cs.borderRightWidth)>0){x.fillStyle=cs.borderRightColor;x.fillRect(cx+cw-.75,y,.75,ch)}
+   const txt=(cssContent(getComputedStyle(c,"::before").content)+(inp?inp.value:c.textContent)).replace(/[ \t\n\r]+/g," ").trim();
+   if(!txt)continue;
+   const src=inp?is:cs;x.font=`${src.fontStyle==="italic"?"italic ":""}${src.fontWeight} ${src.fontSize} ${src.fontFamily}`;x.fillStyle=src.color;
+   const pl=parseFloat(cs.paddingLeft)+(inp?parseFloat(is.paddingLeft):0),pr=parseFloat(cs.paddingRight),avail=Math.max(4,cw-pl-pr),fs=parseFloat(src.fontSize);
+   // wrap where the page wraps (observaciones, motivo, headers); one line with "…" elsewhere
+   let lines=[];
+   if(cs.whiteSpace!=="nowrap"&&x.measureText(txt).width>avail){let cur="";for(const w of txt.split(" ")){const t=cur?cur+" "+w:w;if(cur&&x.measureText(t).width>avail){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur)}
+   else{let t=txt;if(x.measureText(t).width>avail){while(t.length>1&&x.measureText(t+"…").width>avail)t=t.slice(0,-1);t+="…"}lines=[t]}
+   const lh=fs*1.25,maxL=Math.max(1,Math.floor((ch-4)/lh));lines=lines.slice(0,maxL);
+   const al=cs.textAlign,ax=al==="center"?cx+pl+avail/2:al==="right"||al==="end"?cx+cw-pr:cx+pl;x.textAlign=al==="center"?"center":al==="right"||al==="end"?"right":"left";
+   x.save();x.beginPath();x.rect(cx,y,cw,ch);x.clip();
+   lines.forEach((l,k)=>x.fillText(l,ax,y+ch/2+(k-(lines.length-1)/2)*lh+.5));x.restore();
+  }
+  y+=rr.height;
+ }
+ x.textAlign="left";x.strokeStyle=getComputedStyle(table.closest(".tw")||table).borderTopColor;x.lineWidth=1;x.strokeRect(.5,TH+.5,W-1,y-TH-1);
+ return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("png")),"image/png"));
+}
+const toast=t=>{let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}
+ el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),3800)};
+async function copyTable(btn){
+ const table=$(btn.dataset.tbl);if(!table||btn.disabled)return;
+ const title=btn.dataset.title||"Tabla",lab=btn.querySelector("span"),old=lab.textContent;btn.disabled=true;
+ let blobP;try{blobP=tableImage(table,title)}catch(e){toast("No se pudo armar la imagen de la tabla.");btn.disabled=false;return}
+ const done=t=>{lab.textContent=t;btn.classList.add("did");setTimeout(()=>{lab.textContent=old;btn.classList.remove("did")},2200);btn.disabled=false};
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.write||!window.ClipboardItem)throw new Error("noclip");
+  await navigator.clipboard.write([new ClipboardItem({"image/png":blobP})]);   // the promise keeps the tap as the user gesture (Safari)
+  done("¡Copiada!");toast("Tabla copiada como imagen. Pégala donde quieras (Ctrl+V o mantener presionado › Pegar).");
+ }catch(e){
+  let b;try{b=await blobP}catch(_){toast("No se pudo armar la imagen de la tabla.");btn.disabled=false;return}
+  const name=title.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g,"_").replace(/^_|_$/g,"").slice(0,50)+".png",file=new File([b],name,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file]});done("Lista");return}catch(se){if(se&&se.name==="AbortError"){btn.disabled=false;return}}}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  done("Descargada");toast(`Este navegador no deja copiar imágenes: se descargó ${name}.`);
+ }
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".cimg");if(b)copyTable(b)});
+
 /* ---------- dashboard ---------- */
 const pc=v=>typeof v==="number"&&isFinite(v)?f1(v)+" %":"—";
 const pOf=(x,t)=>t?x/t*100:null;
@@ -412,19 +482,19 @@ function paintDash(){
  const docs=a.docs.map(d=>`<tr><td>${esc(d.lab)}</td>${d.c.map(x=>`<td class="c">${fN(x)}</td>`).join("")}<td class="c">${fN(d.tot)}</td><td class="c ${d.tot?clsPct(d.p):""}">${f1(d.p)} %</td></tr>`).join("");
  const rank=a.rank.map((p,i)=>`<tr><td>${i+1}°&nbsp;&nbsp; ${esc(p.name)}</td><td class="c">${fN(p.D)}</td><td class="c">${fN(p.E)}</td><td class="c">${fN(p.F)}</td><td class="c">${fN(p.G)}</td><td class="c ${clsPct(p.H)}">${f1(p.H)} %</td><td class="c ${clsPct(p.I)}">${f1(p.I)} %</td><td class="c">${p.J===""?"":f1(p.J)}</td></tr>`).join("")||`<tr><td colspan="8" class="c">Sin proveedores GPS en la nómina.</td></tr>`;
  const bars=a.docs.map((d,k)=>`<div class="r"><span class="n" title="${esc(d.lab)}">${esc(d.lab)}</span><span class="trk"><span class="bk" style="animation-delay:${k*40}ms">${d.c.map((x,i)=>{if(!x)return "";const w=x/(d.tot||1)*100;return `<span style="width:${w.toFixed(2)}%;background:${COLS[i]}" title="${i===0?"Aprobado":DST[i]}: ${fN(x)} (${f1(w)} %)">${w>=12?Math.round(w)+"%":""}</span>`}).join("")}</span></span><span class="v"><em class="pill ${d.tot?clsPct(d.p):""}">${d.tot?f1(d.p)+" %":"—"}</em></span></div>`).join("");
- const H3=(t,k)=>`<h3 class="sub">${t}${ib(k,t)}</h3>`;
- const B=(t,k,body,cl)=>`<div class="blk${cl?" "+cl:""}">${H3(t,k)}${body}</div>`;
- const compT=`<div class="tw"><table class="t"><thead><tr><th class="l">Componente</th><th>Cumple</th><th>No cumple</th><th>Total</th><th>% Cumple</th><th>Sin registro en BBDD</th></tr></thead><tbody>${comp}</tbody></table></div>
+ const H3=(t,k,tb)=>`<h3 class="sub">${t}${ib(k,t)}${tb?cimg(tb,t):""}</h3>`;
+ const B=(t,k,body,cl,tb)=>`<div class="blk${cl?" "+cl:""}">${H3(t,k,tb)}${body}</div>`;
+ const compT=`<div class="tw"><table class="t" id="tComp"><thead><tr><th class="l">Componente</th><th>Cumple</th><th>No cumple</th><th>Total</th><th>% Cumple</th><th>Sin registro en BBDD</th></tr></thead><tbody>${comp}</tbody></table></div>
   <div class="chart" style="margin-top:10px;flex:none">${pbars([...a.comp,a.gen].map(c=>[c.lab==="ESTADO GENERAL"?"Estado general":c.lab,c.t?c.p:null,`${fN(c.c)} de ${fN(c.t)}`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span><span>verde cumple · rojo no cumple · — sin datos</span></div></div>`;
  // row 1: compliance by component | overall status
- h+=`<div class="drow">${B("Cumplimiento por componente","comp",compT)}${B("Estado general","gen",`<div class="chart">${donut([["Habilitado",a.hab,"#2E9E5B"],["No habilitado",a.noh,"#C0392B"]],a.hab+a.noh?pc(a.pHab):"—","habilitados")}</div>`)}</div>`;
+ h+=`<div class="drow">${B("Cumplimiento por componente","comp",compT,"","tComp")}${B("Estado general","gen",`<div class="chart">${donut([["Habilitado",a.hab,"#2E9E5B"],["No habilitado",a.noh,"#C0392B"]],a.hab+a.noh?pc(a.pHab):"—","habilitados")}</div>`)}</div>`;
  // row 2: the 11 documents as a table | the same as bars
- h+=`<div class="drow">${B("Estado por documento (según BBDD)","docs",`<div class="tw"><table class="t"><thead><tr><th class="l">Documento</th><th>Aprobado</th><th>Vencido</th><th>Rechazado</th><th>En Revision</th><th>Solicitado</th><th>SIN CDO</th><th>Total</th><th>% Aprobado</th></tr></thead><tbody>${docs}</tbody></table></div>`)}${B("Documentos por estado","dbars",`<div class="chart"><div class="leg">${DST.map((s,i)=>{const n=a.docs.reduce((t,d)=>t+d.c[i],0);return `<span><i style="background:${COLS[i]}"></i>${s==="OK"?"Aprobado":s}: <b>${fN(n)}</b> (${pc(pOf(n,dTot))})</span>`}).join("")}</div><div class="hb">${bars}</div><div class="leg" style="margin-top:8px"><span>Dentro: % de cada estado · derecha: % aprobado (meta 100 %) · — sin datos</span></div></div>`)}</div>`;
+ h+=`<div class="drow">${B("Estado por documento (según BBDD)","docs",`<div class="tw"><table class="t" id="tDocs"><thead><tr><th class="l">Documento</th><th>Aprobado</th><th>Vencido</th><th>Rechazado</th><th>En Revision</th><th>Solicitado</th><th>SIN CDO</th><th>Total</th><th>% Aprobado</th></tr></thead><tbody>${docs}</tbody></table></div>`,"","tDocs")}${B("Documentos por estado","dbars",`<div class="chart"><div class="leg">${DST.map((s,i)=>{const n=a.docs.reduce((t,d)=>t+d.c[i],0);return `<span><i style="background:${COLS[i]}"></i>${s==="OK"?"Aprobado":s}: <b>${fN(n)}</b> (${pc(pOf(n,dTot))})</span>`}).join("")}</div><div class="hb">${bars}</div><div class="leg" style="margin-top:8px"><span>Dentro: % de cada estado · derecha: % aprobado (meta 100 %) · — sin datos</span></div></div>`)}</div>`;
  // row 3: GPS ranking | connectivity bars (the table takes the whole row when there are no providers)
- const rankT=`<p class="hint" style="margin:-4px 0 8px">Ordenado por % de tractos con GPS conectado; desempate por cantidad de tractos.</p><div class="tw"><table class="t"><thead><tr><th class="l">Proveedor GPS</th><th>Tractos</th><th>Conectados</th><th>Caídos</th><th>Sin integr. / Sin reg.</th><th>% Conectividad</th><th>% Habilitados</th><th>Hrs prom. sin tx</th></tr></thead><tbody>${rank}</tbody></table></div>`;
- h+=`<div class="drow">${B("Ranking de proveedores GPS (nómina)","rank",rankT,a.rank.length?"":"full")}${a.rank.length?B("Conectividad GPS por proveedor","rank",`<div class="chart">${pbars(a.rank.map(p=>[p.name,p.D?p.H:null,`${fN(p.E)} de ${fN(p.D)} tractos`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span><span>verde cumple · rojo no cumple</span></div></div>`):""}</div>`;
+ const rankT=`<p class="hint" style="margin:-4px 0 8px">Ordenado por % de tractos con GPS conectado; desempate por cantidad de tractos.</p><div class="tw"><table class="t" id="tRank"><thead><tr><th class="l">Proveedor GPS</th><th>Tractos</th><th>Conectados</th><th>Caídos</th><th>Sin integr. / Sin reg.</th><th>% Conectividad</th><th>% Habilitados</th><th>Hrs prom. sin tx</th></tr></thead><tbody>${rank}</tbody></table></div>`;
+ h+=`<div class="drow">${B("Ranking de proveedores GPS (nómina)","rank",rankT,a.rank.length?"":"full","tRank")}${a.rank.length?B("Conectividad GPS por proveedor","rank",`<div class="chart">${pbars(a.rank.map(p=>[p.name,p.D?p.H:null,`${fN(p.E)} de ${fN(p.D)} tractos`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span><span>verde cumple · rojo no cumple</span></div></div>`):""}</div>`;
  const no=a.noList.slice(0,60).map(o=>`<tr><td>${esc(o.B)}</td><td>${esc(o.C)}</td><td>${esc(o.D)}</td><td>${esc(o.E)}</td><td class="c ${cls(o.Z)}">${esc(o.Z)}</td><td class="c ${cls(o.AA)}">${esc(o.AA)}</td><td class="c ${cls(o.AB)}">${esc(o.AB)}</td><td class="c ${clsPct(o.U)}">${f1(o.U)} %</td><td class="w">${esc(o.V)}</td></tr>`).join("")||`<tr><td colspan="9" class="c">No hay conductores no habilitados.</td></tr>`;
- h+=`${H3("Conductores NO habilitados y motivo","no")}<p class="hint">Muestra hasta 60 conductores no habilitados; el detalle completo está en Estatus.</p><div class="tw"><table class="t"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
+ h+=`${H3("Conductores NO habilitados y motivo","no","tNo")}<p class="hint">Muestra hasta 60 conductores no habilitados; el detalle completo está en Estatus.</p><div class="tw"><table class="t" id="tNo"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
  $("dash").innerHTML=h;
  if(tipBtn&&!document.contains(tipBtn))closeTip();
 }
