@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe ejecutivo de incidentes</title>
+<meta name="description" content="HSEQ: reporte ejecutivo de investigación de incidentes paso a paso (datos, involucrados, descripción, fotos, evidencia, 5 por qué, causas, acciones y aprendizaje) con informe en PDF.">
+<script src="/vendor/jspdf.umd.min.js" defer></script>
+<script src="/vendor/jspdf.plugin.autotable.min.js" defer></script>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Same look as the other tools: blue band, white cards, Outfit + Inter. One step at a time, big targets for gloves. */
+:root{color-scheme:light dark;--bg:light-dark(#EAF3FA,#0E1A22);--card:light-dark(#FFFFFF,#1A2228);--ink:light-dark(#2E3438,#E8EEF2);--mut:light-dark(#5B6770,#A5B1BA);--line:light-dark(#DDE4EA,#2B363E);--blue:#008AD8;--blueT:light-dark(#006BA8,#5CB8EE);--blueBg:light-dark(#E3F2FC,#10334A);--or:light-dark(#A65500,#FFB25C);--orBg:light-dark(#FFF1DD,#3A2A14);--ok:#00B37A;--band:light-dark(#008AD8,#0B4F7A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Outfit,Arial,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+@keyframes bandMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-24px,14px) scale(1.12)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(var(--from,40px))}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes sweep{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r));opacity:.9}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,var(--band),color-mix(in srgb,var(--band) 65%,#2EC5F2),color-mix(in srgb,var(--band) 70%,#002B4A),var(--band));background-size:300% 300%;animation:bandMove 16s ease infinite}
+.top::before{content:"";position:absolute;width:260px;height:260px;right:-60px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%);animation:floaty 9s ease-in-out infinite;pointer-events:none}
+.top .wrap{position:relative;z-index:1;padding-top:16px;padding-bottom:18px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.back{display:inline-block;margin-bottom:6px;color:#DDF0FC;font-size:14px;font-weight:600;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}
+.top h1{font-size:clamp(22px,5.5vw,30px);text-wrap:balance}
+.top p{margin:4px 0 0;color:#DDF0FC;font-size:14px}
+
+.steps{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.steps ol{list-style:none;margin:0 auto;max-width:680px;padding:10px 16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;position:relative}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);text-align:center;position:relative}
+.steps li::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:-1;transition:background .4s}
+.steps li:first-child::before{display:none}
+.steps li.done::before,.steps li.on::before{background:var(--blue)}
+.steps button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:15px;color:var(--mut);cursor:default;transition:background .3s,border-color .3s,color .3s,transform .2s;padding:0}
+.steps li.done button{background:var(--ok);border-color:var(--ok);color:#fff;cursor:pointer}
+.steps li.on button{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 20%,transparent)}
+.steps li.on{color:var(--blueT)}
+.steps li.done{color:var(--ink)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.4)}
+.step{display:none}
+.step.on{display:block;animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.step h2{font-size:21px;margin-bottom:4px}
+.step .lead{margin:0 0 16px;color:var(--mut);font-size:15px}
+.kick{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueT);font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:14px;font-weight:600;color:var(--mut)}
+.f:last-child{margin-bottom:0}
+input[type=text]{width:100%;min-height:48px;font-size:17px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.seg{display:flex;gap:8px}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:17px;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .12s}
+.seg span:active{transform:scale(.95)}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.tsbox{display:flex;align-items:center;min-height:48px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:16px;font-weight:600;color:var(--ink)}.tsbox.empty{color:var(--mut);font-weight:500;font-size:14px}
+.err{margin:12px 0 0;color:var(--or);font-weight:600;font-size:14px}.err:empty{display:none}
+.shake{animation:shake .4s ease}
+
+.shot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:230px;border:2px dashed color-mix(in srgb,var(--blue) 45%,var(--line));border-radius:16px;background:var(--blueBg);color:var(--blueT);text-align:center;padding:20px;cursor:pointer;transition:transform .15s,background .2s}
+.shot:active{transform:scale(.98)}
+.shot b{font-family:Outfit,Arial,sans-serif;font-size:20px}
+.shot small{color:var(--mut);font-size:14px}
+.shot svg{width:54px;height:54px}
+.pic{display:none;position:relative}
+.has .shot{display:none}.has .pic{display:block}
+.pic img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#0003;animation:pop .4s cubic-bezier(.2,.8,.2,1)}
+.pic .stamp{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pic .stamp::before{content:"✓";color:#5EF0B8}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;text-decoration:none;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.45)}}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
+.alt{margin-top:10px;width:100%;background:transparent;border:0;color:var(--blueT);font-weight:600;font-size:15px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;font-size:15px}
+.sum dt{color:var(--mut);font-weight:600}.sum dd{margin:0;font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.thumbs button{padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);cursor:pointer;text-align:left;transition:transform .15s}
+.thumbs button:active{transform:scale(.97)}
+.thumbs img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.thumbs span{display:block;padding:6px 8px;font-size:12px;font-weight:600}
+.acts{display:flex;flex-direction:column;gap:10px}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.msg{margin:0;font-size:14px;font-weight:600;color:var(--blueT)}.msg:empty{display:none}
+.done-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:light-dark(#00704C,#5EF0B8);font-family:Outfit,Arial,sans-serif;font-weight:700;font-size:17px;margin-bottom:14px}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.nav .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nav.last .wrap{grid-template-columns:minmax(0,1fr)}
+.nav.last #next{display:none}
+#prev[disabled]{opacity:.4;pointer-events:none}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:22px}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .row{margin-top:16px}
+.viewer{max-width:min(960px,calc(100% - 16px));padding:10px}
+.viewer img{display:block;max-width:100%;max-height:80vh;margin:0 auto;border-radius:10px}
+.btn.big{min-height:60px;font-size:18px}
+.btn.pdfb{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.wa{background:#25D366;border-color:#25D366;color:#0B3B1E}
+.btn.mail{background:light-dark(#0B4F7A,#5CB8EE);border-color:light-dark(#0B4F7A,#5CB8EE);color:light-dark(#fff,#0E1A22)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall var(--t) cubic-bezier(.25,.6,.4,1) forwards}
+@media(max-width:420px){.steps li{font-size:11px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Informe ejecutivo de incidentes: the sections of the ULOG "Reporte ejecutivo de investigación", one step at a time. */
+.steps ol{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media(max-width:560px){.steps li{font-size:0;gap:0}.steps li.on{font-size:10.5px;gap:2px;white-space:nowrap}.steps button{width:30px;height:30px;font-size:13px}.steps li::before{top:14px}}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+@media(max-width:520px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+input[type=date],input[type=time],select{width:100%;min-height:48px;font-size:17px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font-family:inherit}
+input[type=date]:focus,input[type=time]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+textarea{width:100%;min-height:110px;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-family:inherit;color:inherit;resize:vertical;line-height:1.45}
+textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);outline:none}
+.opt{font-weight:500;color:var(--mut)}
+.req{color:var(--or)}
+.seg{flex-wrap:wrap}
+.seg label{flex:1 1 auto}
+.seg span{min-height:46px;font-size:15.5px}
+.sub{margin:22px 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+.sub:first-of-type{margin-top:4px}
+.sub small{font:600 12px Inter,Arial,sans-serif;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.hint{margin:0 0 10px;font-size:13.5px;color:var(--mut)}
+
+/* repeatable lists: one small card per row */
+.items{display:grid;gap:10px}
+.items:empty{display:none}
+.item{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 36px;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg) 55%,var(--card));animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.item .no{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;border-radius:50%;background:var(--blueBg);color:var(--blueT);font:700 13px Outfit,Arial,sans-serif}
+.item .flds{display:grid;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:8px;align-items:end}
+.item .flds .w{grid-column:1/-1}
+@media(max-width:520px){.item .flds{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item .flds .w2{grid-column:1/-1}}
+.item label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+.item input,.item select,.item textarea{min-height:42px;font-size:15.5px;padding:8px 10px;border-radius:10px}
+.item textarea{min-height:64px}
+.item .rm{width:34px;height:34px;margin-top:3px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+.item .rm:hover{background:#D93636;border-color:#D93636;color:#fff}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:10px;border:1.5px dashed color-mix(in srgb,var(--blue) 45%,var(--line));border-radius:12px;background:var(--blueBg);color:var(--blueT);font-weight:700;font-size:15px;cursor:pointer;transition:background .2s,transform .12s}
+.add:active{transform:scale(.98)}
+.add[disabled]{opacity:.45;cursor:not-allowed}
+.pq{display:grid;gap:8px;counter-reset:pq}
+.pq label{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;font-weight:700;color:var(--blueT)}
+.pq label span{padding-top:12px}
+.pq textarea{min-height:52px}
+@media(max-width:520px){.pq label{grid-template-columns:minmax(0,1fr)}.pq label span{padding-top:0}}
+
+/* photos */
+.ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ph:empty{display:none}
+.ph figure{margin:0;position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.ph figcaption{padding:6px 8px}
+.ph figcaption input{width:100%;min-height:38px;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ph .del{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+.ac{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:620px){.ac{grid-template-columns:minmax(0,1fr)}}
+.acbox{border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--card)}
+.acbox h4{margin:0;padding:9px 12px;font:700 14px Outfit,Arial,sans-serif;color:#fff;letter-spacing:.01em}
+.acbox.bad h4{background:#D7263D}.acbox.good h4{background:#1E9E4A}
+.acbox .in{padding:10px 12px;display:grid;gap:8px}
+.acbox img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.acbox .pb{display:flex;gap:8px}
+.acbox .pb .btn{flex:1;min-height:42px;font-size:14px}
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px;font-size:15px}
+.sum dt{color:var(--mut);font-weight:600}.sum dd{margin:0;font-weight:600}
+.chk{display:grid;gap:6px;margin:0 0 16px;padding:0;list-style:none;font-size:14px}
+.chk li{display:flex;gap:8px;align-items:center}
+.chk li::before{content:"";width:10px;height:10px;border-radius:50%;background:#00A86B;flex:none}
+.chk li.no::before{background:var(--line)}
+.chk li.no{color:var(--mut)}
+</style>
+
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="/">← Herramientas</a>
+<h1>Informe ejecutivo de incidentes</h1>
+<p>HSEQ · Reporte ejecutivo de investigación, paso a paso y en PDF</p>
+</div></header>
+
+<nav class="steps" aria-label="Pasos"><ol id="dots"></ol></nav>
+
+<main class="wrap">
+
+<section class="card step" aria-labelledby="t0">
+<span class="kick">Paso 1 de 8</span>
+<h2 id="t0">Datos del incidente</h2>
+<p class="lead">La portada del informe. Los campos con <span class="req">*</span> son obligatorios.</p>
+<label class="f"><span>Título del incidente <span class="req">*</span></span><input type="text" id="titulo" autocomplete="off" placeholder="Ej: Daño en maxisaco con horquilla"></label>
+<div class="g2">
+<label class="f"><span>Número del incidente <span class="opt">(opcional)</span></span><input type="text" id="num" inputmode="numeric" autocomplete="off" placeholder="Ej: 721"></label>
+<label class="f"><span>Tipo de incidente <span class="req">*</span></span><select id="tipo"><option value="">Elige…</option><option>SEGURIDAD</option><option>SALUD OCUPACIONAL</option><option>MEDIO AMBIENTE</option><option>CALIDAD</option><option>DAÑO A LA PROPIEDAD</option><option>OPERACIONAL</option></select></label>
+</div>
+<div class="g2">
+<label class="f"><span>Fecha del incidente <span class="req">*</span></span><input type="date" id="fecha"></label>
+<label class="f"><span>Hora del incidente <span class="req">*</span></span><input type="time" id="hora"></label>
+</div>
+<div class="g2">
+<label class="f">Empresa<input type="text" id="empresa" autocomplete="organization" placeholder="ULOG"></label>
+<label class="f">Área organizacional<input type="text" id="area" autocomplete="off" placeholder="ULOG » Antofagasta" list="dlArea"></label>
+</div>
+<div class="g2">
+<label class="f"><span>Empresa contratista <span class="opt">(opcional)</span></span><input type="text" id="contratista" autocomplete="off" placeholder="Ej: Puerto Angamos"></label>
+<label class="f"><span>Lugar de ocurrencia <span class="req">*</span></span><input type="text" id="lugar" autocomplete="off" placeholder="Ej: Puerto Angamos, bodega PANG"></label>
+</div>
+<label class="f"><span>Aprobado por <span class="opt">(opcional: RUT y nombre)</span></span><input type="text" id="aprob" autocomplete="off" placeholder="Ej: 12.345.678-9 Nombre Apellido"></label>
+<p class="err" id="e0" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t1">
+<span class="kick">Paso 2 de 8</span>
+<h2 id="t1">Antecedentes generales</h2>
+<p class="lead">Quiénes participaron. Todo es opcional; lo que quede vacío sale como «Sin registro».</p>
+<h3 class="sub">Lesionados o involucrados</h3>
+<div class="items" data-list="inv"></div><button class="add" type="button" data-add="inv">+ Agregar involucrado</button>
+<h3 class="sub">Supervisores directos</h3>
+<div class="items" data-list="sup"></div><button class="add" type="button" data-add="sup">+ Agregar supervisor</button>
+<h3 class="sub">Comisión investigadora</h3>
+<div class="items" data-list="com"></div><button class="add" type="button" data-add="com">+ Agregar integrante</button>
+<p class="err" id="e1" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t2">
+<span class="kick">Paso 3 de 8</span>
+<h2 id="t2">Antecedentes del incidente</h2>
+<p class="lead">Qué pasó y qué se hizo en el momento.</p>
+<div class="f"><span>Clasificación <span class="req">*</span></span><div class="seg" id="clasSeg"></div></div>
+<div class="g2">
+<label class="f">Consecuencia<select id="cons"><option value="">Sin registro</option><option>Sin lesión</option><option>Primeros auxilios</option><option>Lesión sin tiempo perdido</option><option>Lesión con tiempo perdido</option><option>Daño material</option><option>Pérdida de producto</option><option>Impacto ambiental</option></select></label>
+<label class="f">Gravedad del evento<select id="grav"><option value="">Sin registro</option><option>Leve</option><option>Moderado</option><option>Grave</option><option>Muy grave</option><option>Fatal</option></select></label>
+</div>
+<div class="f"><span>Alto potencial</span><div class="seg"><label><input type="radio" name="alto" value="No"><span>No</span></label><label><input type="radio" name="alto" value="Sí"><span>Sí</span></label></div></div>
+<label class="f"><span>Descripción <span class="req">*</span></span><textarea id="desc" placeholder="Cómo ocurrió: qué se hacía, dónde, con qué equipo y qué pasó."></textarea></label>
+<h3 class="sub">Acciones inmediatas</h3>
+<div class="items" data-list="inm"></div><button class="add" type="button" data-add="inm">+ Agregar acción inmediata</button>
+<p class="err" id="e2" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t3">
+<span class="kick">Paso 4 de 8</span>
+<h2 id="t3">Fotografías</h2>
+<p class="lead">Fotos del lugar, del equipo o del daño (opcional, hasta 8). Puedes ponerle una nota a cada una.</p>
+<div class="row" style="margin-top:0"><label class="btn pri" for="camF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Tomar foto</label><label class="btn" for="galF">Galería</label></div>
+<input class="hidden-file" type="file" accept="image/*" capture="environment" id="camF" data-ph="fotos" tabindex="-1">
+<input class="hidden-file" type="file" accept="image/*" multiple id="galF" data-ph="fotos" tabindex="-1">
+<p class="hint" id="nFotos" style="margin-top:10px"></p>
+<div class="ph" id="fotos"></div>
+<p class="err" id="e3" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t4">
+<span class="kick">Paso 5 de 8</span>
+<h2 id="t4">Evidencia recolectada</h2>
+<p class="lead">Lo que se reunió para investigar. En «Evidencia» anota dónde está o qué es (foto, documento, video…).</p>
+<h3 class="sub">Declaración o reuniones con el involucrado</h3>
+<div class="items" data-list="evDec"></div><button class="add" type="button" data-add="evDec">+ Agregar declaración</button>
+<h3 class="sub">Equipos y herramientas</h3>
+<div class="items" data-list="evEq"></div><button class="add" type="button" data-add="evEq">+ Agregar equipo o herramienta</button>
+<h3 class="sub">Materiales, manuales y documentos</h3>
+<div class="items" data-list="evMat"></div><button class="add" type="button" data-add="evMat">+ Agregar documento</button>
+<h3 class="sub">Ambiente de trabajo y organización</h3>
+<div class="items" data-list="evAmb"></div><button class="add" type="button" data-add="evAmb">+ Agregar</button>
+<p class="err" id="e4" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t5">
+<span class="kick">Paso 6 de 8</span>
+<h2 id="t5">Análisis de causas</h2>
+<p class="lead">Primero los 5 ¿por qué?, preguntando por qué ocurrió cada respuesta anterior. Luego las causas por nivel.</p>
+<h3 class="sub">5 ¿Por qué?</h3>
+<label class="f"><span>Problema <span class="opt">(lo que ocurrió)</span></span><input type="text" id="pqP" autocomplete="off" placeholder="Ej: Se rompieron dos maxisacos"></label>
+<div class="pq" id="pq"></div>
+<h3 class="sub">Causas inmediatas</h3>
+<p class="hint">Actos o condiciones subestándar que provocaron el evento.</p>
+<div class="items" data-list="caInm"></div><button class="add" type="button" data-add="caInm">+ Agregar causa inmediata</button>
+<h3 class="sub">Causas intermedias</h3>
+<div class="items" data-list="caInt"></div><button class="add" type="button" data-add="caInt">+ Agregar causa intermedia</button>
+<h3 class="sub">Causas básicas</h3>
+<p class="hint">Factores personales o del trabajo detrás de las causas inmediatas.</p>
+<div class="items" data-list="caBas"></div><button class="add" type="button" data-add="caBas">+ Agregar causa básica</button>
+<h3 class="sub">Falta de control</h3>
+<div class="items" data-list="caFc"></div><button class="add" type="button" data-add="caFc">+ Agregar falta de control</button>
+<p class="err" id="e5" role="alert"></p>
+</section>
+
+<section class="card step" aria-labelledby="t6">
+<span class="kick">Paso 7 de 8</span>
+<h2 id="t6">Acciones y aprendizaje</h2>
+<p class="lead">Qué se va a hacer para que no se repita y qué se aprende del evento.</p>
+<h3 class="sub">Acciones correctivas y/o preventivas</h3>
+<div class="items" data-list="acc"></div><button class="add" type="button" data-add="acc">+ Agregar acción</button>
+<h3 class="sub">Aprendizaje</h3>
+<label class="f">Fuente o agente de la interacción<input type="text" id="fuente" autocomplete="off" placeholder="Ej: Grúa horquilla"></label>
+<label class="f">Peligro relacionado con el incidente<input type="text" id="peligro" autocomplete="off" placeholder="Ej: Golpe con equipo en movimiento"></label>
+<label class="f">Actividad relacionada específica<input type="text" id="actividad" autocomplete="off" placeholder="Ej: Recepción de producto terminado en bodega"></label>
+<div class="ac">
+ <div class="acbox bad"><h4>ACCIÓN O CONDICIÓN INCORRECTA</h4><div class="in" id="acBad"></div></div>
+ <div class="acbox good"><h4>ACCIÓN O CONDICIÓN CORRECTA</h4><div class="in" id="acGood"></div></div>
+</div>
+<p class="err" id="e6" role="alert"></p>
+</section>
+
+<section class="card step sum" aria-labelledby="t7">
+<span class="kick">Paso 8 de 8</span>
+<h2 id="t7" style="margin-bottom:12px">Revisar y enviar</h2>
+<dl id="sumDl"></dl>
+<ul class="chk" id="chk"></ul>
+<div class="acts">
+<button class="btn big pdfb" id="pdf" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar PDF</button>
+<button class="btn big wa" id="wa" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>Enviar por WhatsApp</button>
+<button class="btn big mail" id="mail" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Enviar por correo</button>
+<p class="msg" id="msg" role="status"></p>
+<button class="btn" id="reset" type="button">Nuevo informe</button>
+</div>
+<p class="note">El PDF sigue el orden del reporte ejecutivo de investigación: portada, antecedentes generales, antecedentes del incidente, fotografías, comisión y evidencia, 5 ¿por qué? y causas, acciones correctivas y aprendizaje. Lo que quede vacío sale como «Sin registro».</p>
+</section>
+
+</main>
+
+<datalist id="dlArea"><option value="ULOG » Antofagasta"><option value="ULOG » Mejillones"><option value="ULOG » Iquique"><option value="ULOG » Arica"><option value="ULOG » San Antonio"><option value="ULOG » Valparaíso"><option value="ULOG » Talcahuano"><option value="ULOG » Coquimbo"><option value="ULOG » Punta Arenas"></datalist>
+<datalist id="dlTurno"><option value="A"><option value="B"><option value="C"><option value="Día"><option value="Noche"></datalist>
+
+<nav class="nav" id="nav" aria-label="Avanzar"><div class="wrap">
+<button class="btn" id="prev" type="button">← Atrás</button>
+<button class="btn pri" id="next" type="button">Siguiente →</button>
+</div></nav>
+
+<dialog id="dlg"><h3 style="font-size:20px">¿Empezar un informe nuevo?</h3><p class="note">Se borrarán todos los datos y fotos de este informe en este equipo.</p><div class="row"><button class="btn" id="dNo" type="button">Cancelar</button><button class="btn pri" id="dYes" type="button">Borrar y empezar</button></div></dialog>
+
+<script src="/incidentes/app.js"></script>
+</body>
+</html>
