@@ -2868,7 +2868,7 @@ const causeSvg = (W0, t, l, o) => {
   return S.wrap(W, y + 16, s.replace(/^/, a), t);
 };
 const oldTree = () => { const t = store.get('d.arbol-causas', {}).t; return !!(t && t.r); };
-hq('arbol-causas', 'Árbol de causas', 'Reconstruye un accidente preguntando qué fue necesario para que ocurriera', 'arbol causal accidente investigacion metodo hechos inrs analisis raiz suseso oit grave fatal factores potenciales', {
+opx('arbol-causas', 'Árbol de causas', 'Reconstruye un accidente preguntando qué fue necesario para que ocurriera', 'arbol causal accidente investigacion metodo hechos inrs analisis raiz suseso oit grave fatal factores potenciales', {
   wide: true, min: 860, out: 1300, rep: true, page: { z: 10, m: 14, land: true },
   f: [['t', 'Accidente o incidente', 'text', 'Golpe en el pie durante la carga'], ['d', 'Fecha', 'date', ''], ['h', 'Hora', 'time', ''], ['l', 'Lugar exacto', 'text', ''], ['p', 'Persona afectada y cargo', 'text', ''], ['q', 'Lesión o daño', 'text', ''], ['w', 'Equipo investigador', 'text', ''], ['x', 'Relato breve', 'area', '']],
   t: [{ k: 'r', label: 'Hechos (parte por la lesión o el daño)', row: 'hecho', cards: true, cols: [['n', 'Hecho', 'area', 1], ['to', 'Ayuda a explicar los hechos n.º', 'text', 1, null, 'ref'], ['v', 'Es', 'select', 1, [['o', 'Fuera de lo habitual'], ['p', 'Permanente']]], ['e', 'Evidencia', 'text', 1], ['k', 'Enlace', 'select', 1, ENLACE], ['c', 'Si no hubiera pasado, ¿la consecuencia…?', 'select', 1, VALQ], ['m', 'Medida correctiva', 'area', 1], ['z', 'Tipo de medida', 'select', 1, CT2], ['r', 'Responsable', 'text', 1], ['d', 'Plazo', 'date', 1], ['s', 'Estado', 'select', 1, ESTADO]],
@@ -3327,7 +3327,7 @@ opx('tpm-tarjetas', 'Tarjetas TPM de anomalías', 'Registra las tarjetas rojas y
 
 /* Grupos de las herramientas nuevas */
 { const add = (g, ids) => { const q = GROUPS.gestion.find(x => x[0] === g); if (q) q[1].push(...ids); };
-  add('Diagnosticar el proceso', ['hoja-verificacion', 'estudio-tiempos', 'es-no-es']); add('Resolver problemas', ['pdca', 'afinidad', 'kaizen', 'peepo']); add('Priorizar y decidir', ['campo-fuerzas']); add('Lean y producción', ['takt-capacidad', 'tpm-tarjetas', 'lup']); add('Cliente y estrategia', ['ctq', 'foda']); }
+  add('Diagnosticar el proceso', ['hoja-verificacion', 'estudio-tiempos', 'es-no-es']); add('Resolver problemas', ['pdca', 'afinidad', 'kaizen', 'peepo', 'arbol-causas']); add('Priorizar y decidir', ['campo-fuerzas']); add('Lean y producción', ['takt-capacidad', 'tpm-tarjetas', 'lup']); add('Cliente y estrategia', ['ctq', 'foda']); }
 
 /* Ejemplos para las herramientas que parten en blanco (botón «Cargar ejemplo») */
 const EXAMPLE = {
@@ -3347,10 +3347,10 @@ const NEXT = {
   'auditoria-5s': 'kamishibai plan-accion', balance: 'estudio-tiempos trabajo-estandar', 'trabajo-estandar': 'lup polivalencia', smed: 'oee estudio-tiempos', 'kanban-calculo': 'tablero-kanban', oee: 'pareto smed tpm-tarjetas', confiabilidad: 'tpm-tarjetas amef', kamishibai: 'auditoria-5s gestion-diaria',
   satisfaccion: 'kano ctq', kano: 'ctq', 'cuadro-mando': 'arbol-kpi okr', hoshin: 'okr cuadro-mando', okr: 'gestion-diaria',
   'gestion-diaria': 'plan-accion tablero-kpi', 'tablero-kanban': 'metricas-flujo', 'plan-accion': 'gantt raci', gantt: 'raci', raci: 'minuta', polivalencia: 'lup trabajo-estandar', adkar: 'campo-fuerzas', minuta: 'plan-accion',
-  'hoja-verificacion': 'pareto control', 'estudio-tiempos': 'balance takt-capacidad trabajo-estandar', 'es-no-es': 'cinco-porques ishikawa ocho-d', peepo: 'cinco-porques ishikawa plan-accion', pdca: 'trabajo-estandar kaizen', afinidad: 'ishikawa impacto-esfuerzo', kaizen: 'trabajo-estandar lup', 'campo-fuerzas': 'adkar plan-accion', 'takt-capacidad': 'balance estudio-tiempos', 'tpm-tarjetas': 'oee confiabilidad plan-accion', lup: 'polivalencia trabajo-estandar', ctq: 'charter tablero-kpi', foda: 'hoshin okr',
+  'hoja-verificacion': 'pareto control', 'estudio-tiempos': 'balance takt-capacidad trabajo-estandar', 'es-no-es': 'cinco-porques ishikawa ocho-d', peepo: 'arbol-causas cinco-porques ishikawa', 'arbol-causas': 'peepo cinco-porques plan-accion', pdca: 'trabajo-estandar kaizen', afinidad: 'ishikawa impacto-esfuerzo', kaizen: 'trabajo-estandar lup', 'campo-fuerzas': 'adkar plan-accion', 'takt-capacidad': 'balance estudio-tiempos', 'tpm-tarjetas': 'oee confiabilidad plan-accion', lup: 'polivalencia trabajo-estandar', ctq: 'charter tablero-kpi', foda: 'hoshin okr',
 };
 /* Ruta DMAIC: qué herramientas sirven en cada fase de un proyecto de mejora */
-const DMAIC = [['Definir', 'Qué problema, para quién y cuánto vale', 'charter sipoc ctq satisfaccion kano'], ['Medir', 'Cómo está hoy, con datos', 'hoja-verificacion estudio-tiempos vsm otif oee estudio-rr muestra'], ['Analizar', 'Por qué pasa', 'pareto ishikawa cinco-porques es-no-es peepo dispersion afinidad'], ['Mejorar', 'Qué cambiamos y cómo lo probamos', 'impacto-esfuerzo poka-yoke smed balance pdca kaizen'], ['Controlar', 'Cómo no volver atrás', 'control trabajo-estandar lup kamishibai tablero-kpi gestion-diaria']];
+const DMAIC = [['Definir', 'Qué problema, para quién y cuánto vale', 'charter sipoc ctq satisfaccion kano'], ['Medir', 'Cómo está hoy, con datos', 'hoja-verificacion estudio-tiempos vsm otif oee estudio-rr muestra'], ['Analizar', 'Por qué pasa', 'pareto ishikawa cinco-porques es-no-es peepo arbol-causas dispersion afinidad'], ['Mejorar', 'Qué cambiamos y cómo lo probamos', 'impacto-esfuerzo poka-yoke smed balance pdca kaizen'], ['Controlar', 'Cómo no volver atrás', 'control trabajo-estandar lup kamishibai tablero-kpi gestion-diaria']];
 
 /* ===== Adaptación a herramientas-work: solo Excelencia Operacional y el pomodoro, con el pomodoro arriba ===== */
 for (let i = TOOLS.length - 1; i >= 0; i--) { const t = TOOLS[i]; if (t.cat !== 'gestion' && t.id !== 'pomodoro') { TOOLS.splice(i, 1); byId.delete(t.id); } }

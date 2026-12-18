@@ -44,8 +44,8 @@ const PATCH = {
     // documentos: compartir y, si parten en blanco, «Cargar ejemplo» (nuevas.js)
     ["o.doc ? [o.pdf === false ? null : job('Descargar PDF', async () => report(ok().pdf, file(), o.page || {})), xl] : null, btn('Empezar de nuevo', dr.reset))", "o.doc ? [o.pdf === false ? null : job('Descargar PDF', async () => report(ok().pdf, file(), o.page || {})), xl, o.pdf === false ? null : SHARE(pdfMk, file)] : null, EXAMPLE[id] && f ? btn('Cargar ejemplo', () => { fill(f, EXAMPLE[id]); run(); }) : null, btn('Empezar de nuevo', dr.reset))"],
   ],
-  // el análisis PEEPO pasa a Excelencia Operacional (el árbol de causas queda en HSEQ y se filtra)
-  'tools-causas': [["hq('peepo', ", "opx('peepo', "]],
+  // el análisis PEEPO y el árbol de causas pasan a Excelencia Operacional
+  'tools-causas': [["hq('peepo', ", "opx('peepo', "], ["hq('arbol-causas', ", "opx('arbol-causas', "]],
   'tools-reloj': [
     ["HOME && h('a', { href: HOME }, 'CV')", "h('a', { href: '/' }, 'Inicio')"],
     // estilo «Herramientas» (colores del sitio, claro u oscuro según el tema), el primero de la lista
