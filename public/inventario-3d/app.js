@@ -252,7 +252,7 @@ function summary(){
  S.caiRows=[...cai.values()].sort((a,b)=>b.n-a.n);
  const old=[...T].sort((a,b)=>b.dias-a.dias).slice(0,10);
  const mx=a=>Math.max(1,...a.map(x=>x[1]));
- el.innerHTML=`<div class="filt">${hid.length?`Color por <b>${esc(modeTxt)}</b> · ocultos: <b>${hid.map(esc).join(', ')}</b><br><button class="link" type="button" id="sumAll">Quitar filtros</button>`:`<b>Sin filtros:</b> se muestra todo el inventario. Oculta categorías en Operación → Colorear por para filtrar.`}</div>
+ el.innerHTML=`<div class="cbar"><button class="cimg" type="button" data-cimg="p-sum" data-title="Resumen del inventario" data-skip=".cbar,.filt .link">Copiar imagen</button></div><div class="filt">${hid.length?`Color por <b>${esc(modeTxt)}</b> · ocultos: <b>${hid.map(esc).join(', ')}</b><br><button class="link" type="button" id="sumAll">Quitar filtros</button>`:`<b>Sin filtros:</b> se muestra todo el inventario. Oculta categorías en Operación → Colorear por para filtrar.`}</div>
  <div class="kpis"><div class="kpi"><b>${fmt(T.length)}</b><span>Neumáticos visibles de ${fmt(tireRecs.length)}</span></div><div class="kpi"><b>${fmt(C.length)}</b><span>Contenedores visibles de ${fmt(contRecs.length)}</span></div>
  <div class="kpi"><b>${fmt(Math.round(kg/1000))} t</b><span>Peso de neumáticos</span></div><div class="kpi"><b>${fmt(med)}</b><span>Mediana de días (máx. ${fmt(ds.at(-1)||0)})</span></div></div>
  ${T.length?`<h3>Por ubicación</h3>${bars(byZone,mx(byZone))}

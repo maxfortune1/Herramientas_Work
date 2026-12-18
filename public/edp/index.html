@@ -70,18 +70,18 @@ details>summary{cursor:pointer;font-weight:700;font-family:Outfit,Arial,sans-ser
 .it .f{margin-bottom:8px}
 .it-f{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .it-f select{width:auto;min-height:38px;font-size:14px;padding:4px 8px}
-.it-f b{font-family:Outfit,Arial,sans-serif;font-size:18px;color:var(--blueT);font-variant-numeric:tabular-nums}
+.it-f b{text-align:right;font-family:Outfit,Arial,sans-serif;font-size:18px;color:var(--blueT);font-variant-numeric:tabular-nums}
 .it-f b.no{color:var(--or);font-size:14px;font-family:Inter,Arial,sans-serif}
 .it.lk input[data-f=q]{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
 
 /* Result tiles */
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
-.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div{container-type:inline-size;padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
 .res div.main{grid-column:1/-1;background:var(--gHead);border-color:var(--gHead)}
 .res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
-.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:19px;color:var(--blueT);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:min(19px,11.5cqi);color:var(--blueT);font-variant-numeric:tabular-nums}
 .res .main small{color:#CFE6F7}
-.res .main b{font-size:clamp(26px,4vw,34px);color:#fff}
+.res .main b{font-size:min(34px,9cqi);color:#fff}
 .son{margin:10px 0 0;font-size:14px;color:var(--mut)}
 .son b{color:var(--ink);font-weight:600}
 
@@ -114,7 +114,11 @@ dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.2,1)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h3{font-size:19px;margin-bottom:4px}
 dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
-@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res b{font-size:16px}}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res b{font-size:min(16px,11.5cqi)}
+ /* line items: description on its own line, the long fields across the card, nothing cut */
+ .it-h{flex-wrap:wrap}.it-h .des{order:3;flex:1 1 100%}.it-h .ib{margin-left:auto}
+ .it .g2>label:nth-child(1){order:0;grid-column:1/-1}.it .g2>label:nth-child(2){order:1}.it .g2>label:nth-child(4){order:2}.it .g2>label:nth-child(3){order:3;grid-column:1/-1}
+ .it-f{flex-wrap:wrap}.it-f select{flex:1 1 auto}.it-f b{margin-left:auto;white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="/assets/ui.css">
@@ -240,20 +244,21 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 <div class="colR">
 <section class="card" aria-labelledby="r0">
  <div class="bar"><div><h2 id="r0">Estado de pago</h2><span class="live">Se calcula mientras escribes</span></div><button class="btn xl" type="button" id="xls1">Descargar Excel</button></div>
+ <div class="cbar"><button class="cimg" type="button" data-cimg="res" data-title="Estado de pago">Copiar imagen</button></div>
  <div class="res" id="res"></div>
  <p class="son" id="son"></p>
  <p class="err" id="eR"></p>
 
- <h3 class="sub">Avance itemizado</h3>
+ <h3 class="sub">Avance itemizado<button class="cimg" type="button" data-cimg="tIt" data-title="Avance itemizado">Copiar imagen</button></h3>
  <div class="tw"><table class="t" id="tIt"></table></div>
 
- <h3 class="sub">Resumen de montos</h3>
+ <h3 class="sub">Resumen de montos<button class="cimg" type="button" data-cimg="tMon" data-title="Resumen de montos">Copiar imagen</button></h3>
  <div class="tw"><table class="t" id="tMon"></table></div>
 
- <h3 class="sub">Resumen del contrato</h3>
+ <h3 class="sub">Resumen del contrato<button class="cimg" type="button" data-cimg="tCt" data-title="Resumen del contrato">Copiar imagen</button></h3>
  <div class="tw"><table class="t" id="tCt"></table></div>
 
- <h3 class="sub">Indicadores</h3>
+ <h3 class="sub">Indicadores<button class="cimg" type="button" data-cimg="ind" data-title="Indicadores de gestión">Copiar imagen</button></h3>
  <div class="ind" id="ind"></div>
 
  <div class="row"><button class="btn" type="button" id="copy">Copiar resumen</button><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
@@ -271,5 +276,6 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 </dialog>
 
 <script src="/edp/app.js"></script>
+<script src="/assets/cimg.js"></script>
 </body>
 </html>

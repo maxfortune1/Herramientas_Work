@@ -131,11 +131,11 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;font-variant
 .cl .sub{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--mut)}
 .cl .sub b{color:var(--ink);font-variant-numeric:tabular-nums}
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div{container-type:inline-size;padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
 .res div.main{grid-column:1/-1}
 .res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
-.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:22px;color:var(--blueT);font-variant-numeric:tabular-nums}
-.res .main b{font-size:30px}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:min(22px,13.5cqi);overflow-wrap:anywhere;color:var(--blueT);font-variant-numeric:tabular-nums}
+.res .main b{font-size:min(30px,9cqi)}
 .res .neg b{color:var(--or)}
 
 
@@ -200,6 +200,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  <div class="bar"><div><h2 id="s2">Planificación</h2><span class="live">Se actualiza mientras editas</span></div><button class="btn xl" type="button" id="xls2">Descargar Excel</button></div>
  <p class="lead">Toca una celda para cambiar su valor a mano (por ejemplo, un primer día más lento). El resto de la etapa se reacomoda solo.</p>
  <div class="kpis" id="kpis"></div>
+ <div class="cbar"><button class="cimg" type="button" data-cimg="kpis" data-title="Resumen del embarque">Imagen del resumen</button><button class="cimg" type="button" data-cimg="grid" data-title="Planificación turno a turno">Imagen de la grilla</button></div>
  <div class="gridwrap"><table class="plan" id="grid"></table></div>
  <div class="legend"><span><i style="background:var(--gFill)"></i>Planificado</span><span><i style="background:var(--gCell);box-shadow:inset 0 0 0 2px var(--or)"></i>Cambiado a mano</span><span><i style="background:var(--okBg)"></i>IN</span><span><i style="background:var(--orBg)"></i>OUT</span></div>
  <p class="err" id="e2"></p>
@@ -216,7 +217,7 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
  </div>
  <div id="clList"></div>
  <button class="btn add" type="button" id="addCl">+ Agregar costo</button>
- <h3 class="sub">Resultado</h3>
+ <h3 class="sub">Resultado<button class="cimg" type="button" data-cimg="res" data-title="Costos de la operación">Copiar imagen</button></h3>
  <label class="f">Venta por viaje (CLP, opcional)<input type="text" id="venta" inputmode="decimal" placeholder="0"></label>
  <div class="res" id="res"></div>
  <div class="row"><button class="btn" type="button" data-clear>Limpiar todo</button><button class="btn xl" type="button" id="xls3">Descargar Excel</button></div>
@@ -244,5 +245,6 @@ dialog p{margin:0 0 12px;color:var(--mut);font-size:14px}
 </dialog>
 
 <script src="/planificacion/app.js"></script>
+<script src="/assets/cimg.js"></script>
 </body>
 </html>

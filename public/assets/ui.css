@@ -173,3 +173,17 @@ progress::-webkit-progress-value{transition:width .3s var(--ease)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 /* phone: back link, theme and clear buttons share one line */
 @media(max-width:520px){.top .clrf{padding:5px 9px;gap:4px;margin-left:5px;font-size:12.5px}.top .thm{padding:5px 8px;margin-left:6px}}
+
+/* «Copiar imagen» (assets/cimg.js): a small outlined button beside a table, chart or block */
+.cimg{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:32px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--dBlueT,#006BA8);font:600 13px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,transform .15s}
+.cimg:hover{border-color:currentColor;background:var(--dBlueBg,#E6F3FB)}
+.cimg:active{transform:scale(.96)}
+.cimg.did{background:light-dark(#E3F6EA,#123A24);color:light-dark(#1B7F45,#7EE0A6);border-color:transparent}
+.cimg[disabled]{opacity:.6;cursor:progress}
+.cbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 8px}
+@media(max-width:560px){.cimg{padding:0 9px;font-size:12.5px}}
+.ctoast{position:fixed;left:50%;bottom:18px;z-index:80;max-width:min(520px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:#0B2F4E;color:#fff;font:600 14px/1.4 Inter,Arial,sans-serif;box-shadow:0 18px 40px -16px rgb(0 0 0/.5);transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s .2s;pointer-events:none}
+.ctoast.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1),visibility 0s}
+h2:has(>.cimg),h3:has(>.cimg),h4:has(>.cimg){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:is(h2,h3,h4)>.cimg{margin-left:auto}
+button.cimg>svg{display:block;flex:none;width:15px!important;height:15px!important;max-width:none;margin:0}

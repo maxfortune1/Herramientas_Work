@@ -103,7 +103,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .sym svg{width:40px;height:30px}
 .filt{border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut);margin:8px 0 12px}.filt b{color:var(--ink)}
 .srow{display:grid;grid-template-columns:minmax(0,108px) 1fr 74px;align-items:center;gap:10px;padding:5px 4px;font-size:13px}
-.srow .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.srow .n{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.srow .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl th{text-align:left;color:#fff;background:#44546A;font-weight:600;padding:6px 6px}
 .tbl td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.tbl .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tbl small{color:var(--mut)}
@@ -258,5 +258,6 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/three-orbit.js"></script>
 <script src="/inventario-3d/app.js"></script>
+<script src="/assets/cimg.js"></script>
 </body>
 </html>

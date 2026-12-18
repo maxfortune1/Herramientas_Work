@@ -242,10 +242,10 @@ function aggregate(R){
  const comp=(lab,f,w)=>{const c=cnt(f,"CUMPLE"),n=cnt(f,"NO CUMPLE");return{lab,c,n,t:c+n,p:pct(c,c+n),s:w?cnt(w,"NO"):"—"}};
  a.comp=[comp("CDO Conductor","Z","W"),comp("CDO Tracto","AA","X"),comp("CDO Semirremolque","AB","Y")];
  a.gen={lab:"ESTADO GENERAL",c:a.hab,n:a.noh,t:a.hab+a.noh,p:pct(a.hab,a.hab+a.noh),s:"—"};
- // Ranking of GPS providers (Listas!C:K): first 20 providers of the nómina in order of appearance.
+ // Ranking of GPS providers: every provider of the nómina (the Excel lists only the first 20).
  const prov=[],seen=new Set();
  for(const o of R){if(o.F===""||o.AI==="")continue;const k=up(o.F);if(!seen.has(k)){seen.add(k);prov.push(o.F)}}
- a.rank=prov.slice(0,20).map((name,k)=>{
+ a.rank=prov.map((name,k)=>{
   const P=up(name),mine=R.filter(o=>up(o.F)===P),tr=mine.filter(o=>o.AJ!=="");
   const D=tr.length,Ec=mine.filter(o=>o.AF==="CONECTADO").length,Fc=mine.filter(o=>o.AF==="CAÍDO").length,
    G=mine.filter(o=>o.AF==="SIN INTEGRACIÓN"||o.AF==="NO REGISTRADO").length,H=D?r1(Ec/D*100):0,
@@ -352,7 +352,7 @@ const INFO={
  rank:["Ranking de proveedores GPS","Los proveedores GPS de la nómina ordenados por % de tractos conectados (desempate por cantidad de tractos). % Habilitados = conductores habilitados de ese proveedor. Hrs prom. sin tx = horas promedio desde la última transmisión. Las barras muestran la conectividad con la raya de la meta de 100 %."],
  gen:["Estado general","Conductores habilitados y no habilitados, con su porcentaje. El centro muestra el % habilitados; la meta es 100 %."],
  dbars:["Documentos por estado","Una barra por documento, dividida por estado con el % de cada parte escrito dentro. A la derecha, el % aprobado con el color de la meta (100 %)."],
- no:["Conductores no habilitados","Los conductores no habilitados (hasta 60) con el estado de cada componente, su % de documentos aprobados y el motivo. El detalle completo de todos está en Estatus."],
+ no:["Conductores no habilitados","Todos los conductores no habilitados, con el estado de cada componente, su % de documentos aprobados y el motivo. El detalle completo de todos está en Estatus."],
  estatus:["Estatus","La hoja Estatus del Excel: una fila por conductor con el estado de cada documento del conductor, del tracto y del semirremolque, el GPS, el estado general, el % de documentos aprobados y las observaciones. Colores: verde aprobado, amarillo vencido o solicitado, morado en revisión, rojo rechazado o sin CDO."]
 };
 const ib=(k,l)=>`<button class="inf" type="button" data-i="${k}" aria-label="Qué es: ${esc(l)}">i</button>`;
@@ -383,14 +383,15 @@ addEventListener("scroll",closeTip,{passive:true});
 const CIMG_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
 const cimg=(id,title)=>`<button class="cimg" type="button" data-tbl="${id}" data-title="${esc(title)}" aria-label="Copiar la tabla ${esc(title)} como imagen">${CIMG_SVG}<span>Copiar imagen</span></button>`;
 const cssContent=c=>{if(!c||c==="none"||c==="normal")return "";const m=c.match(/^"(.*)"$/s);return m?m[1].replace(/\\(.)/g,"$1"):""};
-const solid=c=>c&&c!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c);
+const solid=c=>!!c&&c!=="transparent"&&!/^rgba\([^,]+,[^,]+,[^,]+,\s*0(\.0+)?\)$/.test(c)&&!/\/\s*0(\.0+)?\)$/.test(c);
 function tableImage(table,title){
  const tr0=table.getBoundingClientRect(),cardBg=getComputedStyle(table.closest(".card")||document.body).backgroundColor;
  // the nómina grid has many empty rows to type in: only rows with data go in the image
  const keep=tr=>!(table.id==="tNom"&&tr.parentNode.tagName==="TBODY"&&[...tr.querySelectorAll("input")].every(i=>!i.value.trim()));
  const rows=[...table.rows].filter(keep);
  const W=Math.ceil(tr0.width),TH=title?40:0,H=Math.ceil(rows.reduce((h,r)=>h+r.getBoundingClientRect().height,0))+TH+8;
- const S=Math.max(.5,Math.min(2,30000/H,30000/W));
+ // browsers refuse canvases over ~32k px a side or ~250 M px: very long tables are drawn smaller instead of failing
+ const S=Math.min(2,30000/H,30000/W,Math.sqrt(2.4e8/(W*H)));
  const cv=document.createElement("canvas");cv.width=Math.ceil(W*S);cv.height=Math.ceil(H*S);
  const x=cv.getContext("2d");x.scale(S,S);x.fillStyle=solid(cardBg)?cardBg:"#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
  if(title){const ts=getComputedStyle(document.body);x.fillStyle=ts.color;x.font=`700 17px Outfit, Arial, sans-serif`;x.fillText(title,4,17);
@@ -493,8 +494,8 @@ function paintDash(){
  // row 3: GPS ranking | connectivity bars (the table takes the whole row when there are no providers)
  const rankT=`<p class="hint" style="margin:-4px 0 8px">Ordenado por % de tractos con GPS conectado; desempate por cantidad de tractos.</p><div class="tw"><table class="t" id="tRank"><thead><tr><th class="l">Proveedor GPS</th><th>Tractos</th><th>Conectados</th><th>Caídos</th><th>Sin integr. / Sin reg.</th><th>% Conectividad</th><th>% Habilitados</th><th>Hrs prom. sin tx</th></tr></thead><tbody>${rank}</tbody></table></div>`;
  h+=`<div class="drow">${B("Ranking de proveedores GPS (nómina)","rank",rankT,a.rank.length?"":"full","tRank")}${a.rank.length?B("Conectividad GPS por proveedor","rank",`<div class="chart">${pbars(a.rank.map(p=>[p.name,p.D?p.H:null,`${fN(p.E)} de ${fN(p.D)} tractos`]))}<div class="leg" style="margin-top:8px"><span>┆ meta 100 %</span><span>verde cumple · rojo no cumple</span></div></div>`):""}</div>`;
- const no=a.noList.slice(0,60).map(o=>`<tr><td>${esc(o.B)}</td><td>${esc(o.C)}</td><td>${esc(o.D)}</td><td>${esc(o.E)}</td><td class="c ${cls(o.Z)}">${esc(o.Z)}</td><td class="c ${cls(o.AA)}">${esc(o.AA)}</td><td class="c ${cls(o.AB)}">${esc(o.AB)}</td><td class="c ${clsPct(o.U)}">${f1(o.U)} %</td><td class="w">${esc(o.V)}</td></tr>`).join("")||`<tr><td colspan="9" class="c">No hay conductores no habilitados.</td></tr>`;
- h+=`${H3("Conductores NO habilitados y motivo","no","tNo")}<p class="hint">Muestra hasta 60 conductores no habilitados; el detalle completo está en Estatus.</p><div class="tw"><table class="t" id="tNo"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
+ const no=a.noList.map(o=>`<tr><td>${esc(o.B)}</td><td>${esc(o.C)}</td><td>${esc(o.D)}</td><td>${esc(o.E)}</td><td class="c ${cls(o.Z)}">${esc(o.Z)}</td><td class="c ${cls(o.AA)}">${esc(o.AA)}</td><td class="c ${cls(o.AB)}">${esc(o.AB)}</td><td class="c ${clsPct(o.U)}">${f1(o.U)} %</td><td class="w">${esc(o.V)}</td></tr>`).join("")||`<tr><td colspan="9" class="c">No hay conductores no habilitados.</td></tr>`;
+ h+=`${H3("Conductores NO habilitados y motivo","no","tNo")}<div class="tw"><table class="t" id="tNo"><thead><tr><th class="l">Conductor</th><th>RUT</th><th>Tracto</th><th>Batea</th><th>CDO Conductor</th><th>CDO Tracto</th><th>CDO Semirremolque</th><th>% Cumpl. docs</th><th class="l">Motivo</th></tr></thead><tbody>${no}</tbody></table></div>`;
  $("dash").innerHTML=h;
  if(tipBtn&&!document.contains(tipBtn))closeTip();
 }
@@ -641,3 +642,11 @@ $("bXls").addEventListener("click",download);
 // On a phone the colour legend starts closed: open it takes the whole screen.
 if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("details.clr").forEach(d=>d.open=false);
 paintDb();renderNom();update();
+
+// Bar segments: a % that does not fit inside its segment is left out instead of being cut or touching the next one.
+(()=>{let q=0;const ctx=document.createElement("canvas").getContext("2d");
+ const fit=()=>{q=0;document.querySelectorAll(".hb .bk span").forEach(s=>{if(s.dataset.l===undefined)s.dataset.l=s.textContent;const full=s.dataset.l;if(!full||!s.offsetParent)return;
+  const cs=getComputedStyle(s);ctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=ctx.measureText(full).width+4<=s.clientWidth?full:"";if(s.textContent!==t)s.textContent=t})};
+ const later=()=>{if(!q)q=requestAnimationFrame(fit)};
+ new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1)||m.type==="attributes"))later()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","open","class"]});
+ addEventListener("resize",later);later()})();

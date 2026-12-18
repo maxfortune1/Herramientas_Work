@@ -88,6 +88,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .chart h4{margin:0 0 8px;font-size:15px}
 .ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .ch h4{margin:0}
+.ch .cimg{margin-left:auto}
 .cc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cc select{width:auto;flex:0 0 auto;min-height:36px;padding:4px 30px 4px 10px}
 /* narrow chart boxes put the donut legend under the ring so the names fit */
@@ -118,7 +119,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .lgs{flex:1 1 170px;display:grid;gap:4px}
 .lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 52px;gap:2px 8px;align-items:center;font-size:12.5px;padding:3px 6px;border-radius:8px;cursor:default;transition:opacity .2s,background .2s}
 .lg>i{width:12px;height:12px;border-radius:3px}
-.lg .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.lg .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.25;color:var(--mut)}
 .lg b{font-variant-numeric:tabular-nums}
 .lg em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .lg .pb{grid-column:2/-1;height:4px;border-radius:2px;background:var(--bg);overflow:hidden}
@@ -138,7 +139,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .two{display:grid;gap:4px}
 .trk .fill{display:block;height:100%;border-radius:4px;transform-origin:left;animation:gx .7s var(--ease) both}
 .trk u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);opacity:.5}
-.hb .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .r .n{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .hb .bk{display:flex;height:100%;border-radius:4px;overflow:hidden;transform-origin:left;animation:gx .7s var(--ease) both}
 .hb .bk span{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-size:10.5px;font-weight:700;color:#fff}
 .hb .bk span.lt{color:var(--ink)}
@@ -156,7 +157,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 .t th.l{text-align:left}
 .t th[aria-sort]::after{content:" \25BC";font-size:9px}.t th[aria-sort=ascending]::after{content:" \25B2"}
 .t td{padding:5px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:right}
-.t td.l{text-align:left;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.t td.l{text-align:left;white-space:normal;min-width:200px;max-width:340px;overflow-wrap:anywhere}
 .t td.c{text-align:center}
 .t tr.tot td{background:color-mix(in srgb,var(--xHead) 16%,var(--card));font-weight:700}
 .t td.ok{background:var(--sOk);color:var(--sOkT);font-weight:600}
@@ -269,15 +270,16 @@ main>.card,#out>.card{animation:osIn .5s var(--ease) both}
  <div class="chips" id="chips" aria-label="Filtros activos"></div>
  <p class="msg" id="mX" role="status"></p>
  <div class="goals" aria-label="Metas"><span>Metas:</span><span>FDR mov bien <b>≥ 90 %</b></span><span>Cumplimiento de vueltas <b>≥ 100 %</b></span><span>Cancelación <b>≤ 5 %</b></span><span>verde cumple · amarillo cerca · rojo bajo</span></div>
+ <div class="cbar"><button class="cimg" type="button" data-cimg="tiles" data-title="Indicadores de OS" data-sub-from="dTitle">Copiar imagen</button></div>
  <div class="tiles" id="tiles"></div>
  <p class="hint">Toca la <b>i</b> para ver qué es cada indicador y cómo se calcula. Pasa el mouse o toca las barras para ver el detalle; toca un cliente, transportista o sucursal para filtrar todo el reporte.</p>
  <div class="dgrid">
-  <div class="chart"><div class="ch"><h4><span id="hTime">OS por mes</span><button class="inf" type="button" data-i="time" aria-label="Qué es: el gráfico de OS en el tiempo">i</button></h4>
+  <div id="kchTime" class="chart"><div class="ch"><h4><span id="hTime">OS por mes</span><button class="inf" type="button" data-i="time" aria-label="Qué es: el gráfico de OS en el tiempo">i</button></h4>
    <div class="cc"><div class="mini" id="tmM" role="group" aria-label="Barras"><button type="button" data-val="n">Cantidad</button><button type="button" data-val="p">% estados</button></div>
-   <select id="tmL" aria-label="Línea del gráfico"><option value="fOkP">Línea: FDR mov bien</option><option value="cum">Línea: cumplimiento</option><option value="canP">Línea: cancelación</option></select></div></div>
+   <select id="tmL" aria-label="Línea del gráfico"><option value="fOkP">Línea: FDR mov bien</option><option value="cum">Línea: cumplimiento</option><option value="canP">Línea: cancelación</option></select></div><button class="cimg" type="button" data-cimg="chTime" data-sub-from="dTitle" data-title-from="hTime">Copiar imagen</button></div>
    <div id="chTime"></div></div>
-  <div class="chart"><div class="ch"><h4>Estado de las OS<button class="inf" type="button" data-i="est" aria-label="Qué es: el gráfico de estados">i</button></h4></div><div id="chEst"></div></div>
-  <div class="chart"><div class="ch"><h4>Calidad de señal GPS (FDR mov)<button class="inf" type="button" data-i="fdr" aria-label="Qué es: el gráfico de FDR mov">i</button></h4></div><div id="chFdr"></div></div>
+  <div id="kchEst" class="chart"><div class="ch"><h4>Estado de las OS<button class="inf" type="button" data-i="est" aria-label="Qué es: el gráfico de estados">i</button></h4><button class="cimg" type="button" data-cimg="chEst" data-title="Estado de las OS" data-sub-from="dTitle">Copiar imagen</button></div><div id="chEst"></div></div>
+  <div id="kchFdr" class="chart"><div class="ch"><h4>Calidad de señal GPS (FDR mov)<button class="inf" type="button" data-i="fdr" aria-label="Qué es: el gráfico de FDR mov">i</button></h4><button class="cimg" type="button" data-cimg="chFdr" data-title="Calidad de señal GPS (FDR mov)" data-sub-from="dTitle">Copiar imagen</button></div><div id="chFdr"></div></div>
  </div>
 </section>
 
@@ -291,10 +293,10 @@ main>.card,#out>.card{animation:osIn .5s var(--ease) both}
  </div>
  <p class="hint" id="gC"></p>
  <div class="dgrid two">
-  <div class="chart"><div class="ch"><h4><span id="hCli">OS por cliente</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4></div><div id="chCli"></div></div>
-  <div class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4></div><div id="chCli2"></div></div>
+  <div id="kchCli" class="chart"><div class="ch"><h4><span id="hCli">OS por cliente</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4><button class="cimg" type="button" data-cimg="chCli" data-sub-from="dTitle" data-title-from="hCli">Copiar imagen</button></div><div id="chCli"></div></div>
+  <div id="kchCli2" class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4><button class="cimg" type="button" data-cimg="chCli2" data-title="FDR mov bien y cumplimiento de vueltas por cliente" data-sub-from="dTitle">Copiar imagen</button></div><div id="chCli2"></div></div>
  </div>
- <div class="tools"><input type="search" id="qC" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="hint" id="nC"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button></div>
+ <div class="tools"><input type="search" id="qC" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="hint" id="nC"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button><button class="cimg" type="button" data-cimg="tC" data-title="Tabla por cliente" data-sub-from="dTitle" style="margin-left:auto">Copiar imagen</button></div>
  <div class="tw"><table class="t" id="tC"></table></div>
  <button class="btn more" type="button" id="mC" hidden>Ver todos</button>
 </section>
@@ -309,10 +311,10 @@ main>.card,#out>.card{animation:osIn .5s var(--ease) both}
  </div>
  <p class="hint" id="gT"></p>
  <div class="dgrid two">
-  <div class="chart"><div class="ch"><h4><span id="hTra">OS por transportista</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4></div><div id="chTra"></div></div>
-  <div class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4></div><div id="chTra2"></div></div>
+  <div id="kchTra" class="chart"><div class="ch"><h4><span id="hTra">OS por transportista</span><button class="inf" type="button" data-i="bars" aria-label="Qué es: las barras de OS">i</button></h4><button class="cimg" type="button" data-cimg="chTra" data-sub-from="dTitle" data-title-from="hTra">Copiar imagen</button></div><div id="chTra"></div></div>
+  <div id="kchTra2" class="chart"><div class="ch"><h4>FDR mov bien y cumplimiento de vueltas<button class="inf" type="button" data-i="pct" aria-label="Qué es: las barras de porcentajes">i</button></h4><button class="cimg" type="button" data-cimg="chTra2" data-title="FDR mov bien y cumplimiento de vueltas por transportista" data-sub-from="dTitle">Copiar imagen</button></div><div id="chTra2"></div></div>
  </div>
- <div class="tools"><input type="search" id="qT" placeholder="Buscar transportista" aria-label="Buscar transportista"><span class="hint" id="nT"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button></div>
+ <div class="tools"><input type="search" id="qT" placeholder="Buscar transportista" aria-label="Buscar transportista"><span class="hint" id="nT"></span><button class="inf" type="button" data-i="tabla" aria-label="Qué es: la tabla">i</button><button class="cimg" type="button" data-cimg="tT" data-title="Tabla por transportista" data-sub-from="dTitle" style="margin-left:auto">Copiar imagen</button></div>
  <div class="tw"><table class="t" id="tT"></table></div>
  <button class="btn more" type="button" id="mT" hidden>Ver todos</button>
 </section>
@@ -321,7 +323,8 @@ main>.card,#out>.card{animation:osIn .5s var(--ease) both}
  <div class="bar"><h2 id="s6">Ranking de sucursales<button class="inf" type="button" data-i="rk" aria-label="Qué es: el ranking">i</button></h2>
   <label class="f" style="flex-direction:row;align-items:center;gap:8px">Ordenar por<select id="rk" style="width:auto"><option value="fOk">FDR mov bien (%)</option><option value="cum">Cumplimiento de vueltas</option><option value="os">Cantidad de OS</option><option value="can">Menor cancelación</option><option value="fMed">Menor FDR mov mediano</option></select></label></div>
  <p class="lead">Sucursales ULOG del período (con el filtro de cliente y transportista, si hay). Toca una sucursal para filtrar.</p>
- <div class="chart" style="margin-bottom:12px"><div class="ch"><h4 id="hRk">FDR mov bien por sucursal</h4></div><div id="chRk"></div></div>
+ <div id="kchRk" class="chart" style="margin-bottom:12px"><div class="ch"><h4 id="hRk">FDR mov bien por sucursal</h4><button class="cimg" type="button" data-cimg="chRk" data-sub-from="dTitle" data-title-from="hRk">Copiar imagen</button></div><div id="chRk"></div></div>
+ <div class="cbar"><button class="cimg" type="button" data-cimg="tR" data-title="Ranking de sucursales" data-sub-from="dTitle">Copiar imagen</button></div>
  <div class="tw"><table class="t" id="tR"></table></div>
 </section>
 </div>
@@ -330,5 +333,6 @@ main>.card,#out>.card{animation:osIn .5s var(--ease) both}
 <div class="tip" id="tip" role="dialog" aria-modal="false" aria-labelledby="tipH"><h5 id="tipH"></h5><p id="tipP"></p><button class="x" type="button" id="tipX" aria-label="Cerrar">✕</button></div>
 <div class="tt" id="tt" role="tooltip"></div>
 <script src="/reporte-os/app.js"></script>
+<script src="/assets/cimg.js"></script>
 </body>
 </html>

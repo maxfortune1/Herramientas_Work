@@ -98,16 +98,16 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 .t td.nos::before{content:none}
 
 /* Nómina grid: columns A–E are typed or pasted, F–J are calculated. */
-#tNom{table-layout:fixed;width:1485px}
+#tNom{table-layout:fixed;width:1685px}
 #tNom td{padding:3px 4px}
 #tNom td.ix{color:var(--mut);font-size:12px;text-align:right;padding-right:8px;width:38px}
 #tNom input{width:100%;min-height:36px;font-size:14px;padding:5px 8px;border:1px solid transparent;border-radius:8px;background:transparent}
 #tNom input:hover{border-color:var(--line)}
 #tNom input:focus{background:var(--card);border-color:var(--blue);box-shadow:none}
 #tNom input.dup{background:var(--dup);color:var(--dupT);font-weight:700}
-#tNom td.o{padding:5px 8px;text-align:center;font-size:13px}
+#tNom td.o{padding:5px 8px;text-align:center;font-size:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 #tNom td.o.w{text-align:left}
-#tNom col:nth-child(1){width:40px}#tNom col:nth-child(2){width:230px}#tNom col:nth-child(3),#tNom col:nth-child(4){width:110px}#tNom col:nth-child(5){width:120px}#tNom col:nth-child(6){width:125px}#tNom col:nth-child(7){width:140px}#tNom col:nth-child(8){width:100px}#tNom col:nth-child(9){width:130px}#tNom col:nth-child(10){width:120px}#tNom col:nth-child(11){width:260px}
+#tNom col:nth-child(1){width:40px}#tNom col:nth-child(2){width:330px}#tNom col:nth-child(3),#tNom col:nth-child(4){width:110px}#tNom col:nth-child(5){width:120px}#tNom col:nth-child(6){width:155px}#tNom col:nth-child(7){width:140px}#tNom col:nth-child(8){width:100px}#tNom col:nth-child(9){width:130px}#tNom col:nth-child(10){width:190px}#tNom col:nth-child(11){width:260px}
 #tNom th{white-space:normal}
 
 /* Dashboard */
@@ -157,7 +157,7 @@ h3.sub{display:flex;align-items:center}
 /* bars with the percentage written */
 .hb,.pb2{display:grid;gap:6px;margin-top:8px}
 .hb .r,.pb2 .r{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
-.r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .n{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .trk{position:relative;display:block;height:18px;border-radius:4px;background:var(--bg)}
 .trk .fill{display:block;height:100%;border-radius:4px;transform-origin:left;animation:gx .7s cubic-bezier(.2,.8,.2,1) both}
 .trk u{position:absolute;top:-3px;bottom:-3px;width:0;margin-left:-2px;border-left:2px dashed var(--ink);opacity:.5}
@@ -202,7 +202,7 @@ h3.sub .cimg{margin-left:auto}
 .lgs{flex:1 1 170px;display:grid;gap:6px}
 .lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 56px;gap:2px 8px;align-items:center;font-size:13px}
 .lg>i{width:12px;height:12px;border-radius:3px}
-.lg .nm{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .nm{color:var(--mut);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .lg em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .lg .pb{grid-column:2/-1;height:4px;border-radius:2px;background:var(--bg);overflow:hidden}
 .lg .pb span{display:block;height:100%;transform-origin:left;animation:gx .7s cubic-bezier(.2,.8,.2,1) both}

@@ -51,10 +51,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(
 
 /* Results: the big number is the answer, the small line says what it is. */
 .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.res div{padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
+.res div{container-type:inline-size;padding:10px 14px;border-radius:12px;background:var(--blueBg);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line))}
 .res div.main{grid-column:1/-1}
 .res small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
-.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:clamp(17px,5vw,21px);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--blueT);line-height:1.2}
+.res b{display:block;font-family:Outfit,Arial,sans-serif;font-size:clamp(17px,15cqi,21px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--blueT);line-height:1.2}
 .res .main b{font-size:32px;white-space:normal}
 .res em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
 .res.off div{background:var(--bg);border-color:var(--line)}

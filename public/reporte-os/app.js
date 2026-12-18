@@ -319,13 +319,14 @@ function chartTime(){
  const yv=v=>pt+ih-ih*Math.max(0,Math.min(100,v))/100;
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OS por ${R.byMonth?"mes":"día"} por estado, con la línea de ${lName}">`;
  for(let k=0;k<=4;k++){const y=pt+ih-ih*k/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${pm?k*25+"%":fN(top*k/4)}</text>`+(Math.abs(y-yv(goal))<13?"":`<text x="${W-pr+6}" y="${y+4}">${k*25}%</text>`)}
+ const inl=[]; // the % written inside the bars, so the line values can stay clear of them
  L.forEach((x,i)=>{
   const cx=pl+bw*i+bw/2;let y=pt+ih;
   s+=`<g class="col" data-tt="tm:${i}"><rect class="hit" x="${(pl+bw*i).toFixed(1)}" y="${pt}" width="${bw.toFixed(1)}" height="${ih}"/>`;
   for(const [k,c] of [["ter","var(--cTer)"],["can","var(--cCan)"],["cur","var(--cCur)"]]){
    const v=pm?(x.os?x[k]/x.os*100:0):x[k],h=ih*v/top;
    if(h>0){y-=h;s+=`<rect class="gb" style="animation-delay:${Math.min(i*14,420)}ms" x="${(cx-w/2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
-    if(pm&&k==="ter"&&h>=18&&w>=24)s+=`<text class="in" x="${cx.toFixed(1)}" y="${(y+13).toFixed(1)}" text-anchor="middle">${Math.round(v)}%</text>`}
+    if(pm&&k==="ter"&&h>=18&&w>=24){s+=`<text class="in" x="${cx.toFixed(1)}" y="${(y+13).toFixed(1)}" text-anchor="middle">${Math.round(v)}%</text>`;inl.push([cx,y+13,String(Math.round(v)).length*3.4+6])}}
   }
   s+="</g>";
   if(i%every===0){s+=`<text x="${cx.toFixed(1)}" y="${H-pb+15}" text-anchor="middle">${esc(x.name)}</text>`;if(every===1)s+=`<text class="lab" x="${cx.toFixed(1)}" y="${H-pb+30}" text-anchor="middle">${fN(x.os)}</text>`}
@@ -339,7 +340,13 @@ function chartTime(){
  // the values of the line: every point when there is room, otherwise the last one, the highest and the lowest
  let lab=pts.map((p,i)=>i);
  if(!roomy&&pts.length){const vs=pts.map(p=>p[2]);lab=[...new Set([pts.length-1,vs.indexOf(Math.max(...vs)),vs.indexOf(Math.min(...vs))])]}
- lab.forEach(i=>{const p=pts[i];let y=p[1]-8;if(y<pt+9)y=p[1]+16;s+=`<text class="pl" x="${p[0].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="fill:${lCol}">${bw>=50?f1(p[2]):Math.round(p[2])}%</text>`});
+ // a value that would touch one already written is left out (the dot and the tooltip still show it)
+ const placed=inl;
+ lab.forEach(i=>{const p=pts[i];let y=p[1]-8;if(y<pt+9)y=p[1]+16;const t=(bw>=50?f1(p[2]):Math.round(p[2]))+"%",hw=t.length*3.4+3;
+  // kept inside the plot, clear of the axis numbers on both sides
+  const x=Math.min(W-pr-hw-1,Math.max(pl+hw+1,p[0]));
+  if(placed.some(q=>Math.abs(q[0]-x)<hw+q[2]&&Math.abs(q[1]-y)<13))return;placed.push([x,y,hw]);
+  s+=`<text class="pl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="fill:${lCol}">${t}</text>`});
  s+="</svg>";
  $("chTime").innerHTML=s+`<div class="leg" style="margin-top:6px"><span><i style="background:var(--cTer)"></i>Terminadas</span><span><i style="background:var(--cCan)"></i>Canceladas</span><span><i style="background:var(--cCur)"></i>En curso</span><span><i style="background:${lCol}"></i>% ${esc(lName)} (eje derecho)</span><span style="color:${lCol}">┅ meta ${goal} % (eje derecho)</span>${roomy?"":"<span>Valores: último, más alto y más bajo</span>"}</div>`;
 }
@@ -549,3 +556,11 @@ $("bXls").onclick=async()=>{
 /* ---------- start: last report saved on this device ---------- */
 idbGet().then(v=>{if(v&&v.data&&v.data.n){setData(v.data,v.meta);$("mLoad").textContent=""}}).catch(()=>{});
 }
+
+// Bar segments: a % that does not fit inside its segment is left out instead of being cut or touching the next one.
+(()=>{let q=0;const ctx=document.createElement("canvas").getContext("2d");
+ const fit=()=>{q=0;document.querySelectorAll(".hb .bk span").forEach(s=>{if(s.dataset.l===undefined)s.dataset.l=s.textContent;const full=s.dataset.l;if(!full||!s.offsetParent)return;
+  const cs=getComputedStyle(s);ctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=ctx.measureText(full).width+4<=s.clientWidth?full:"";if(s.textContent!==t)s.textContent=t})};
+ const later=()=>{if(!q)q=requestAnimationFrame(fit)};
+ new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1)||m.type==="attributes"))later()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","open","class"]});
+ addEventListener("resize",later);later()})();

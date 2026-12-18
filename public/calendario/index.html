@@ -46,6 +46,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .seg input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
 .seg .n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:12px}
 .seg.tabs{flex-wrap:nowrap}.seg.tabs label{flex:1 1 0}
+@media(max-width:480px){.seg.tabs{gap:6px}.seg.tabs label{flex:1 1 auto}.seg.tabs span{padding:0 8px;gap:4px;font-size:13.5px}}
 @media(max-width:420px){.seg.tabs span{padding:0 6px;font-size:13.5px;gap:4px}.seg.tabs .n{min-width:20px;padding:0 4px}}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
 .chk input{width:22px;height:22px;flex:none}
@@ -110,7 +111,7 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
  .weeks .dh{padding:2px 4px;margin:0 0 2px}.weeks .dh b{font-size:14px}.weeks .dh .k{font-size:10px;padding:1px 6px}
  .weeks .items{gap:0;margin-bottom:4px}
  .weeks .it{font-size:12.5px;padding:3px 4px;gap:5px;line-height:1.25}
- .weeks .it .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .weeks .it .cn{flex:1 1 60px}
  .weeks .it .cs{font-size:11.5px}
  .weeks .it .dot{width:6px;height:6px;margin-top:4px}
  .weeks .add{min-height:28px;font-size:12.5px}
@@ -136,11 +137,12 @@ input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix
 .k.fest,.k.dest{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .k.medio{background:var(--orBg);color:var(--or)}
 .items{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px;flex:1;align-content:start}
-.it{display:flex;align-items:flex-start;gap:7px;width:100%;padding:6px 6px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer;font-size:14px;line-height:1.3;color:var(--ink)}
+.it{display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px 7px;width:100%;padding:6px 6px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer;font-size:14px;line-height:1.3;color:var(--ink)}
 .it:hover{background:var(--card)}
 .it .dot{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;margin-top:6px}
-.it .cn{flex:1;font-weight:600;overflow-wrap:anywhere}
-.it .cs{flex:none;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut)}
+.it .cn{flex:1 1 90px;min-width:0;font-weight:600;overflow-wrap:anywhere}
+/* the service: a short code stays beside the client; a long text goes to its own line and wraps, never over the next day */
+.it .cs{flex:0 1 auto;max-width:100%;min-width:0;overflow-wrap:anywhere;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut)}
 .e-ini{color:var(--eIni)}.e-reu{color:var(--eReu)}.e-sb{color:var(--eSb)}.e-ter{color:var(--eTer)}
 .e-ini .cs,.e-reu .cs,.e-sb .cs,.e-ter .cs{color:inherit}
 .hr{font-size:12.5px;font-weight:700;color:var(--mut);padding:6px 6px 0;font-variant-numeric:tabular-nums}
@@ -234,7 +236,7 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 </section>
 
 <section class="card" id="pOps" aria-labelledby="opsT">
- <h2 id="opsT">Calendario de operaciones</h2>
+ <h2 id="opsT">Calendario de operaciones<button class="cimg" type="button" data-cimg="pOps" data-title="Calendario de operaciones" data-sub-from="mName" data-skip="h2,.lead,.add,.wa,[data-addop],[data-addci],[data-addvis]">Copiar imagen</button></h2>
  <p class="lead">El mes completo, semana por semana. Toca una operación para cambiarla y el nombre del día para marcarlo (festivo, medio día o destacado). «Traer semana» copia las operaciones y visitas de la semana anterior.</p>
  <div class="legend" aria-label="Criterios">
   <span class="e-ini"><i class="dot"></i>Inicio</span><span class="e-reu"><i class="dot"></i>Fecha reunión planificación</span><span class="e-sb"><i class="dot"></i>Stand by</span><span class="e-ter"><i class="dot"></i>Término</span>
@@ -244,13 +246,13 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 </section>
 
 <section class="card" id="pVis" hidden aria-labelledby="visT">
- <h2 id="visT">Visitas operativas</h2>
+ <h2 id="visT">Visitas operativas<button class="cimg" type="button" data-cimg="pVis" data-title="Visitas operativas" data-sub-from="mName" data-skip="h2,.lead,.add,.wa,[data-addop],[data-addci],[data-addvis]">Copiar imagen</button></h2>
  <p class="lead">Las visitas del mes, una tabla por semana. Toca una fila para cambiarla.</p>
  <div class="vweeks" id="visWeeks"></div>
 </section>
 
 <section class="card" id="pCie" hidden aria-labelledby="cieT">
- <h2 id="cieT">Calendario de cierre</h2>
+ <h2><span id="cieT">Calendario de cierre</span><button class="cimg" type="button" data-cimg="pCie" data-title-from="cieT" data-skip="h2,.lead,.add,.wa,[data-addop],[data-addci],[data-addvis]">Copiar imagen</button></h2>
  <p class="lead">Las reuniones de cierre del mes por día y hora, con lo que falta de cada una. Toca una para cambiarla.</p>
  <div class="legend" aria-label="Nomenclaturas">
   <span class="e-sb"><i class="dot"></i>Pre cierre</span><span><i class="dot"></i>Cierre</span>
@@ -352,5 +354,6 @@ dialog p.sub{margin:0 0 14px;color:var(--mut);font-size:14px}
 </dialog>
 
 <script src="/calendario/app.js"></script>
+<script src="/assets/cimg.js"></script>
 </body>
 </html>
