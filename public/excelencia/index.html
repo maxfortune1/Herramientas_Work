@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="/assets/theme.js"></script>
+<title>Herramientas EO</title>
+<meta name="description" content="Herramientas EO (Excelencia Operacional): 67 herramientas de mejora (VSM, A3, Pareto, Ishikawa, OEE, SPC, 5S, Gantt…) con informe en PDF y Excel, y el reloj pomodoro siempre a mano.">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/ui.css">
+<link rel="stylesheet" href="/excelencia/style.css">
+<script src="/vendor/pdf-lib.min.js" defer></script>
+<script src="/vendor/fflate.js" defer></script>
+<script src="/excelencia/app.js" defer></script>
+</head>
+<body>
+<div id="app"><aside id="side"></aside><div><div id="stick"><div id="pbar" role="region" aria-label="Pomodoro"></div><header id="top"></header></div><main tabindex="-1"></main></div></div>
+<dialog id="pal" aria-label="Buscar herramienta"><input type="search" placeholder="¿Qué necesitas hacer?" aria-label="Buscar"><div id="res"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

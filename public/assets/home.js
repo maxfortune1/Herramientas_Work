@@ -37,8 +37,8 @@
   // links arrive one after another on load
   nav.querySelectorAll("a").forEach((a,i)=>a.style.setProperty("--i",i));
   // sections remember whether they were folded
-  nav.querySelectorAll("details.grp").forEach(d=>{const g=d.dataset.g;if(pref.closed&&pref.closed.includes(g))d.open=false;
-   d.addEventListener("toggle",()=>{const c=new Set(pref.closed||[]);d.open?c.delete(g):c.add(g);pref.closed=[...c];keep();hideHl()})});
+  nav.querySelectorAll("details.grp").forEach(d=>{const g=d.dataset.g;d.open=!!(pref.open&&pref.open.includes(g));
+   d.addEventListener("toggle",()=>{const c=new Set(pref.open||[]);d.open?c.add(g):c.delete(g);pref.open=[...c];delete pref.closed;keep();hideHl()})});
   // icon rail on wide screens
   const setMini=on=>{app.classList.toggle("mini",on);const b=$("sCollapse");b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Expandir el menú":"Contraer el menú");b.dataset.tip=on?"Expandir el menú":"Contraer el menú"};
   setMini(!!pref.mini);
